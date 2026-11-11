@@ -90,7 +90,7 @@ onMounted(load)
   flex: 1;
 }
 .sub {
-  color: #909399;
+  color: var(--faint);
   font-size: 13px;
   margin-top: 4px;
 }

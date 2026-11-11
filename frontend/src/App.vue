@@ -53,14 +53,17 @@ function logout() {
 
 <template>
   <div class="shell">
-    <!-- 侧栏（tinted L 框架的左臂） -->
+    <!-- 侧栏：白底，橙色激活态 -->
     <aside class="sidebar">
       <div class="brand" @click="router.push('/home')">
-        <svg class="mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-          <polyline points="20 3 20 9 14 9" />
+        <svg class="mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M7 7l4.5 5.5L17 6" />
         </svg>
-        <span class="brand-name">校园二手交易</span>
+        <div class="brand-text">
+          <span class="brand-name">校园二手</span>
+          <span class="brand-sub">闲置好物集市</span>
+        </div>
       </div>
 
       <nav class="nav">
@@ -79,10 +82,10 @@ function logout() {
       </nav>
     </aside>
 
-    <!-- 右半：顶栏 + 白色 sheet -->
+    <!-- 右半：顶栏 + 内容 -->
     <div class="frame">
       <header class="topbar">
-        <span class="topbar-context">南京航空航天大学 · 软件工程课程设计</span>
+        <span class="topbar-context">南京航空航天大学 · 校园二手交易平台</span>
         <div class="topbar-actions">
           <template v-if="userStore.token">
             <span class="account">{{ userStore.userInfo?.nickname || '已登录' }}</span>
@@ -92,8 +95,12 @@ function logout() {
         </div>
       </header>
 
-      <main class="sheet">
-        <router-view />
+      <main class="content">
+        <router-view v-slot="{ Component }">
+          <keep-alive include="Home,Nearby,Seckill,Feed,Favorites,UserHome,Users">
+            <component :is="Component" />
+          </keep-alive>
+        </router-view>
       </main>
     </div>
   </div>
@@ -106,55 +113,70 @@ function logout() {
   background: var(--ground);
 }
 
-/* 侧栏 */
+/* 侧栏：白底 + 右分隔线 */
 .sidebar {
   width: var(--sidebar-width);
   flex: none;
-  padding: 20px 14px;
+  padding: 18px 12px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 10px;
+  padding: 4px 10px;
   cursor: pointer;
 }
 .mark {
-  color: var(--accent);
+  color: var(--brand);
   flex: none;
 }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
 .brand-name {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text);
-  letter-spacing: 0;
+}
+.brand-sub {
+  font-size: 11px;
+  color: var(--faint);
 }
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .nav-item {
+  position: relative;
   display: block;
-  padding: 9px 12px;
+  padding: 10px 12px;
   font-size: 14px;
   color: var(--muted);
   border-radius: var(--radius-control);
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.12s, color 0.12s;
+  transition: background-color 0.15s, color 0.15s;
 }
 .nav-item:hover {
   color: var(--text);
-  background: var(--active);
+  background: var(--raised);
 }
 .nav-item.active {
-  color: var(--text);
+  color: var(--brand);
   font-weight: 600;
-  background: var(--active);
+  background: var(--brand-soft);
 }
 .badge {
   display: inline-block;
@@ -162,7 +184,7 @@ function logout() {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: #e5484d;
+  background: var(--danger);
   color: #fff;
   font-size: 11px;
   line-height: 18px;
@@ -178,18 +200,23 @@ function logout() {
   min-width: 0;
 }
 
-/* 顶栏（与侧栏同 tinted ground，无分隔线） */
+/* 顶栏：白底 + 下分隔线 */
 .topbar {
   height: var(--topbar-height);
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 .topbar-context {
   font-size: var(--fs-small);
-  color: var(--muted);
+  color: var(--faint);
 }
 .topbar-actions {
   display: flex;
@@ -201,13 +228,9 @@ function logout() {
   color: var(--text);
 }
 
-/* 白色 sheet：inset 8px，16px 圆角，1px 边，无阴影 */
-.sheet {
+/* 内容区：浅灰底，白卡片浮于其上（点评风格） */
+.content {
   flex: 1;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sheet);
-  margin: 0 var(--sheet-inset) var(--sheet-inset) 0;
   padding: var(--pad);
   overflow: auto;
 }

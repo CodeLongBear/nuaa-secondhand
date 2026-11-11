@@ -147,7 +147,7 @@ onMounted(async () => {
   height: 80px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--control);
 }
 .thumb-del {
   position: absolute;
@@ -155,7 +155,7 @@ onMounted(async () => {
   right: -8px;
   width: 18px;
   height: 18px;
-  background: #e5484d;
+  background: var(--danger);
   color: #fff;
   border-radius: 50%;
   text-align: center;

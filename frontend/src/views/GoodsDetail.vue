@@ -7,6 +7,7 @@ import {
   getComments, addComment, getGoodsUv, getMe, deleteGoods, resolveImage, BASE_URL,
   follow, isFollow
 } from '../api'
+import { coverClass } from '../utils/cover'
 
 const route = useRoute()
 const router = useRouter()
@@ -157,59 +158,93 @@ async function handleDelete() {
   router.push('/home')
 }
 
+function goBack() {
+  // 回到来源页（首页/附近好物等）；若无历史则回首页
+  if (window.history.state && window.history.state.back) {
+    router.back()
+  } else {
+    router.push('/home')
+  }
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div v-if="goods">
-    <el-card>
+  <div v-if="goods" class="detail">
+    <div class="detail-head">
+      <el-button round @click="goBack">← 返回</el-button>
+    </div>
+    <!-- 主卡片 -->
+    <el-card :body-style="{ padding: '24px' }">
       <div v-if="images.length" class="gallery">
         <img v-for="(img, i) in images" :key="i" :src="img" class="gallery-img" />
       </div>
-      <h2>{{ goods.title }}</h2>
-      <el-divider />
-      <p class="desc">{{ goods.description }}</p>
-      <div class="info-grid">
-        <div><span class="label">价格</span><span class="price num">￥{{ goods.price }}</span></div>
-        <div><span class="label">分类</span>{{ goods.category }}</div>
-        <div><span class="label">成色</span>{{ goods.conditionDesc || '未说明' }}</div>
-        <div><span class="label">位置</span>{{ goods.location }}</div>
-        <div><span class="label">库存</span>{{ goods.stock }}</div>
-        <div><span class="label">浏览量</span>{{ goods.viewCount }}</div>
-        <div><span class="label">UV 浏览</span>{{ uv }}</div>
-        <div><span class="label">卖家 ID</span>{{ goods.sellerId }}</div>
+      <div v-else class="gallery cover-ph" :class="coverClass(goods.category)">
+        <span class="cat-name">{{ goods.category }}</span>
+        <span class="cat-sub">校园二手</span>
       </div>
+
+      <div class="title-row">
+        <h2>{{ goods.title }}</h2>
+        <el-tag v-if="goods.isHot === 1" type="danger" effect="dark">限时抢购</el-tag>
+      </div>
+
+      <div class="price-row">
+        <span class="price price-lg num">￥{{ goods.price }}</span>
+        <span class="price-suffix">可小刀，面交优先</span>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item"><span class="label">分类</span><span class="val">{{ goods.category }}</span></div>
+        <div class="info-item"><span class="label">成色</span><span class="val">{{ goods.conditionDesc || '未说明' }}</span></div>
+        <div class="info-item"><span class="label">位置</span><span class="val">{{ goods.location }}</span></div>
+        <div class="info-item"><span class="label">库存</span><span class="val">{{ goods.stock }}</span></div>
+        <div class="info-item"><span class="label">浏览量</span><span class="val">{{ goods.viewCount }}</span></div>
+        <div class="info-item"><span class="label">UV 浏览</span><span class="val">{{ uv }}</span></div>
+      </div>
+
+      <el-divider />
+
+      <div class="desc-title">商品描述</div>
+      <p class="desc">{{ goods.description }}</p>
+
       <div class="actions">
-        <el-button type="primary" size="large" @click="handleBuy">立即购买</el-button>
-        <el-button v-if="goods.isHot === 1" type="danger" size="large" @click="handleSeckill">抢购</el-button>
-        <el-button size="large" :type="favorited ? 'warning' : 'default'" @click="toggleFavorite">
-          {{ favorited ? '取消收藏' : '收藏' }}
+        <el-button type="primary" size="large" round @click="handleBuy">立即购买</el-button>
+        <el-button v-if="goods.isHot === 1" type="danger" size="large" round @click="handleSeckill">抢购</el-button>
+        <el-button size="large" round :type="favorited ? 'warning' : 'default'" @click="toggleFavorite">
+          {{ favorited ? '已收藏' : '收藏' }}
         </el-button>
-        <el-button v-if="!isSeller" size="large" :type="sellerFollowed ? 'default' : 'primary'" @click="toggleFollowSeller">
+        <el-button v-if="!isSeller" size="large" round :type="sellerFollowed ? 'default' : 'primary'" plain @click="toggleFollowSeller">
           {{ sellerFollowed ? '已关注卖家' : '关注卖家' }}
         </el-button>
-        <el-button v-if="isSeller" size="large" type="info" @click="handleDelete">下架商品</el-button>
+        <el-button v-if="isSeller" size="large" round type="info" @click="handleDelete">下架商品</el-button>
       </div>
     </el-card>
 
-    <el-card style="margin-top: 20px">
-      <h3>评论区</h3>
+    <!-- 评论区 -->
+    <el-card style="margin-top: 20px" :body-style="{ padding: '24px' }">
+      <h3 style="margin-bottom: 16px">评论区</h3>
       <div class="comment-input">
         <el-input v-model="commentText" placeholder="说点什么..." @keyup.enter="submitComment" />
         <el-button type="primary" @click="submitComment">发表</el-button>
       </div>
       <el-empty v-if="!comments.length" description="暂无评论" />
       <div v-for="c in comments" :key="c.id" class="comment-item">
-        <div class="comment-head">
-          <span class="comment-user">{{ c.nickname }}</span>
-          <span class="comment-time">{{ c.createTime }}</span>
+        <div class="avatar">{{ (c.nickname || '友')[0] }}</div>
+        <div class="comment-main">
+          <div class="comment-head">
+            <span class="comment-user">{{ c.nickname }}</span>
+            <span class="comment-time">{{ c.createTime }}</span>
+          </div>
+          <div class="comment-content">{{ c.content }}</div>
         </div>
-        <div class="comment-content">{{ c.content }}</div>
       </div>
     </el-card>
 
-    <el-card style="margin-top: 20px">
-      <h3>AI 议价助手</h3>
+    <!-- AI 议价助手 -->
+    <el-card style="margin-top: 20px" :body-style="{ padding: '24px' }">
+      <h3 style="margin-bottom: 8px">AI 议价助手</h3>
       <p class="tip">问问 AI：这个价格值不值得买？（流式输出）</p>
       <div class="consult-row">
         <el-input v-model="question" placeholder="例如：这台 iPad 卖 1800 值吗？" @keyup.enter="handleConsult" />
@@ -221,44 +256,84 @@ onMounted(load)
 </template>
 
 <style scoped>
+.detail {
+  width: 100%;
+}
+.detail-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
 .gallery {
   display: flex;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
   flex-wrap: wrap;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  height: 220px;
+  align-items: center;
+  justify-content: center;
 }
 .gallery-img {
-  width: 160px;
-  height: 160px;
+  width: 220px;
+  height: 220px;
   object-fit: cover;
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
-.desc {
-  color: #606266;
-  margin-bottom: 16px;
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.price-suffix {
+  color: var(--faint);
+  font-size: 13px;
 }
 .info-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .label {
-  color: #909399;
-  margin-right: 8px;
+  color: var(--faint);
+  font-size: 13px;
+  flex: none;
 }
-.price {
+.val {
   color: var(--text);
-  font-size: 24px;
-  font-weight: 700;
+  font-weight: 500;
+}
+.desc-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.desc {
+  color: var(--muted);
+  margin-bottom: 24px;
+  white-space: pre-wrap;
 }
 .actions {
   display: flex;
   gap: 12px;
+  flex-wrap: wrap;
 }
 .tip {
-  color: #909399;
+  color: var(--faint);
   font-size: 13px;
   margin-bottom: 12px;
 }
@@ -272,23 +347,43 @@ onMounted(load)
   margin-bottom: 16px;
 }
 .comment-item {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 15px;
+}
+.comment-main {
+  flex: 1;
 }
 .comment-head {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 .comment-user {
   font-weight: 600;
   color: var(--text);
+  font-size: 14px;
 }
 .comment-time {
   font-size: 12px;
-  color: #909399;
+  color: var(--faint);
 }
 .comment-content {
-  color: #606266;
+  color: var(--muted);
+  font-size: 14px;
 }
 </style>

@@ -118,7 +118,7 @@ onMounted(loadGoods)
 
 <style scoped>
 .tip {
-  color: #909399;
+  color: var(--faint);
   font-size: 13px;
   margin-bottom: 12px;
 }

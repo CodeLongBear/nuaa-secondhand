@@ -1,83 +1,84 @@
 /* ============================================================
    校园二手交易平台 —— 全局设计系统
-   风格：taste-skill「framed-sheet」（tinted L 形框架 + 白色 sheet）
-   seed 1631901291 · kind commerce · light
+   风格：参考大众点评 APP（橙色主色 + 白卡片 + 浅灰底 + 圆角阴影）
+   所有新页面都遵循这套 token，勿在组件里写死颜色。
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
-
 :root {
-  /* 框架与表面（L 形框架 tint 用 green-grey，呼应校园/二手/循环；sheet 纯白） */
-  --ground: #f2f6f3;          /* 侧栏+顶栏的 tinted ground（face: 产品色绿灰） */
-  --surface: #ffffff;         /* 白色 sheet */
-  --raised: #f4f6f8;
-  --active: #e8ecea;
-  --border: #e3e8e5;          /* sheet 与卡片 1px 边 */
-  --rule: #edf0ee;
-  --control: #cdd1ce;
+  /* ---- 品牌色（大众点评橙） ---- */
+  --brand: #ff6633;
+  --brand-hover: #ff8148;
+  --brand-active: #e55629;
+  --brand-soft: #fff0e9;   /* 橙色浅底：选中态/高亮背景 */
+  --accent: var(--brand);  /* 兼容旧引用，等同品牌橙 */
 
-  /* 文字三档 */
-  --text: #131416;
-  --muted: #5d5f60;
-  --faint: #6b6b6b;
+  /* ---- 背景与表面 ---- */
+  --ground: #f5f5f5;        /* 页面底（浅灰，如点评 app 背景） */
+  --surface: #ffffff;       /* 卡片/内容面 */
+  --raised: #f7f8fa;        /* 轻微抬升的块 */
+  --active: #fff0e9;        /* 选中/激活背景（浅橙） */
+  --border: #f0f0f0;        /* 卡片 1px 边 */
+  --rule: #f5f5f5;          /* 分隔线 */
+  --control: #dcdfe6;       /* 控件描边 */
 
-  /* 主按钮近黑；accent teal 只上数据与选中态 */
-  --primary: #131416;
-  --accent: #1b6c80;
-  --chart-1: #1b6c80;
-  --positive: #1e7b4f;
-  --negative: #c4242a;
-  --warning: #92400e;
+  /* ---- 文字四档 ---- */
+  --text: #222222;
+  --muted: #666666;
+  --faint: #999999;
+  --placeholder: #c0c4cc;
 
-  --pill-positive-bg: #dcfae5;
-  --pill-positive-ink: #04250e;
-  --pill-negative-bg: #ffedea;
-  --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fffbeb;
-  --pill-warning-ink: #92400e;
-  --pill-neutral-bg: #ebedee;
-  --pill-neutral-ink: #353736;
+  /* ---- 语义色 ---- */
+  --price: #ff6633;         /* 价格（橙，点评风格） */
+  --rating: #ff9500;        /* 星级/评分（橙黄） */
+  --success: #06ae56;       /* 绿 */
+  --danger: #e5484d;        /* 红（抢购/删除） */
+  --warning: #ff9500;       /* 橙黄 */
 
-  /* 圆角与布局 */
-  --radius-card: 8px;
-  --radius-control: 6px;
+  /* ---- 圆角与阴影 ---- */
+  --radius-card: 12px;
+  --radius-control: 8px;
   --radius-sheet: 16px;
-  --sheet-inset: 8px;
-  --sidebar-width: 228px;
-  --topbar-height: 48px;
-  --gap: 24px;
-  --pad: 24px;
-  --row-height: 48px;
-  --control-height: 32px;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.05);
+  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.10);
 
-  /* 字号（app 不是 display type） */
-  --fs-title: 26px;
-  --fs-section: 17px;
-  --fs-kpi: 30px;
+  /* ---- 布局 ---- */
+  --sidebar-width: 216px;
+  --topbar-height: 56px;
+  --gap: 20px;
+  --pad: 24px;
+  --row-height: 44px;
+  --control-height: 34px;
+
+  /* ---- 字号 ---- */
+  --fs-title: 22px;
+  --fs-section: 16px;
+  --fs-kpi: 26px;
   --fs-body: 14px;
   --fs-small: 12px;
 
-  --font: 'IBM Plex Sans', -apple-system, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  /* ---- 字体（中文系统字体，不依赖 Google Fonts） ---- */
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, monospace;
 
-  /* ---- 覆盖 Element Plus 主题变量 ---- */
-  --el-color-primary: var(--primary);
-  --el-color-primary-light-3: #3a3c3e;
-  --el-color-primary-light-5: #6a6c6e;
-  --el-color-primary-light-7: #b9bbbc;
-  --el-color-primary-light-8: #d2d3d4;
-  --el-color-primary-light-9: #eaeaeb;
-  --el-color-primary-dark-2: #0e0f10;
+  /* ---- 覆盖 Element Plus 主题变量（主色 → 橙） ---- */
+  --el-color-primary: var(--brand);
+  --el-color-primary-light-3: #ff8a5c;
+  --el-color-primary-light-5: #ffab85;
+  --el-color-primary-light-7: #ffcdb8;
+  --el-color-primary-light-8: #ffdccd;
+  --el-color-primary-light-9: #fff0e9;
+  --el-color-primary-dark-2: #e55629;
 
-  --el-color-success: var(--positive);
-  --el-color-danger: var(--negative);
-  --el-color-error: var(--negative);
+  --el-color-success: var(--success);
+  --el-color-danger: var(--danger);
+  --el-color-error: var(--danger);
   --el-color-warning: var(--warning);
 
   --el-text-color-primary: var(--text);
   --el-text-color-regular: var(--muted);
   --el-text-color-secondary: var(--faint);
-  --el-text-color-placeholder: #9ca3af;
+  --el-text-color-placeholder: var(--placeholder);
 
   --el-border-color: var(--control);
   --el-border-color-light: var(--border);
@@ -85,9 +86,10 @@
   --el-border-radius-base: var(--radius-control);
 
   --el-bg-color: var(--surface);
-  --el-bg-color-page: var(--surface);
+  --el-bg-color-page: var(--ground);
   --el-fill-color-light: var(--raised);
   --el-fill-color-blank: var(--surface);
+  --el-box-shadow-light: var(--shadow-card);
 }
 
 * {
@@ -96,20 +98,20 @@
   box-sizing: border-box;
 }
 
+html, body, #app {
+  height: 100%;
+}
+
 body {
   font-family: var(--font);
   font-size: var(--fs-body);
-  line-height: 1.55;
+  line-height: 1.6;
   background: var(--ground);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
-#app {
-  min-height: 100vh;
-}
-
-/* 数字：tabular 对齐；ID/订单号等用 mono */
+/* ---- 数字 tabular 对齐 ---- */
 .num {
   font-variant-numeric: tabular-nums;
 }
@@ -117,109 +119,133 @@ body {
   font-family: var(--font-mono);
 }
 
-/* 页面标题：22px 名词，ink，克制 */
-h2 {
-  font-size: var(--fs-title);
-  font-weight: 600;
-  color: var(--text);
-  letter-spacing: 0;
-}
-
-h3 {
-  font-size: var(--fs-section);
-  font-weight: 600;
-  color: var(--text);
-}
-
-/* 卡片：扁平，1px 边，无阴影 */
-.el-card {
-  border: 1px solid var(--border);
-  box-shadow: none;
-  border-radius: var(--radius-card);
-  transition: border-color 0.15s;
-}
-.el-card.is-hover-shadow:hover {
-  box-shadow: none;
-}
-.el-card:hover {
-  border-color: var(--control);
-}
-
-/* 主按钮近黑 */
-.el-button--primary {
-  --el-button-bg-color: var(--primary);
-  --el-button-border-color: var(--primary);
-  --el-button-hover-bg-color: #2e3133;
-  --el-button-hover-border-color: #2e3133;
-  --el-button-active-bg-color: #0e0f10;
-  --el-button-active-border-color: #0e0f10;
-}
-
-/* 表格：无斑马纹，行分隔线，数字右对齐 */
-.el-table {
-  --el-table-border-color: var(--rule);
-  --el-table-header-bg-color: transparent;
-  --el-table-header-text-color: var(--muted);
-  --el-table-row-hover-bg-color: var(--raised);
-}
-.el-table th.el-table__cell {
-  font-weight: 500;
-  font-size: var(--fs-small);
-  color: var(--muted);
-  background: transparent;
-  border-bottom: 1px solid var(--border);
-}
-
-/* ===== 页面标题区 ===== */
+/* ---- 标题 ---- */
 h1 {
   font-size: var(--fs-title);
   font-weight: 700;
   color: var(--text);
   letter-spacing: -0.01em;
 }
+h2 {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  color: var(--text);
+}
+h3 {
+  font-size: var(--fs-section);
+  font-weight: 600;
+  color: var(--text);
+}
+
 .page-head {
   margin-bottom: 20px;
 }
 .page-head h1 {
-  line-height: 1.2;
+  line-height: 1.3;
 }
 .page-head .page-sub {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--faint);
 }
 
-/* ===== 无图商品封面：分类色块 ===== */
+/* ---- 卡片：白面 + 圆角 + 轻阴影（点评风格） ---- */
+.el-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.18s, transform 0.18s;
+}
+.el-card:hover {
+  box-shadow: var(--shadow-hover);
+}
+.el-card.is-hover-shadow:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+/* ---- 按钮：主色橙 ---- */
+.el-button--primary {
+  --el-button-bg-color: var(--brand);
+  --el-button-border-color: var(--brand);
+  --el-button-hover-bg-color: var(--brand-hover);
+  --el-button-hover-border-color: var(--brand-hover);
+  --el-button-active-bg-color: var(--brand-active);
+  --el-button-active-border-color: var(--brand-active);
+}
+
+/* ---- 表格：干净，无斑马纹，行分隔 ---- */
+.el-table {
+  --el-table-border-color: var(--rule);
+  --el-table-header-bg-color: var(--raised);
+  --el-table-header-text-color: var(--muted);
+  --el-table-row-hover-bg-color: var(--raised);
+}
+.el-table th.el-table__cell {
+  font-weight: 600;
+  font-size: var(--fs-small);
+  color: var(--muted);
+  background: var(--raised);
+}
+
+/* ---- 标签 chip 圆角 ---- */
+.el-tag {
+  border-radius: 999px;
+}
+
+/* ============================================================
+   通用工具类（各页面统一复用，勿重复写死）
+   ============================================================ */
+
+/* 价格：橙色加粗（点评式） */
+.price {
+  color: var(--price);
+  font-weight: 700;
+}
+.price-lg {
+  font-size: 24px;
+}
+.price-md {
+  font-size: 18px;
+}
+
+/* 星级评分（1-5 分，用 ★ 渲染） */
+.stars {
+  color: var(--rating);
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+.stars .off {
+  color: #e5e5e5;
+}
+
+/* 无图商品封面：分类色块（暖色系，比灰块更有存在感） */
 .cover-ph {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   color: #fff;
-  gap: 3px;
+  gap: 4px;
 }
 .cover-ph .cat-name {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: 3px;
 }
 .cover-ph .cat-sub {
-  font-size: 12px;
-  opacity: 0.82;
+  font-size: 11px;
+  opacity: 0.85;
   letter-spacing: 1px;
 }
-.cover-ph--digital { background: #35618f; }
-.cover-ph--book    { background: #3f7d5c; }
-.cover-ph--life    { background: #a06f3a; }
-.cover-ph--clothes { background: #8a5f82; }
-.cover-ph--sport   { background: #a34a44; }
-.cover-ph--other   { background: #5f6672; }
+.cover-ph--digital { background: #3f7ea6; }
+.cover-ph--book    { background: #4a9b6a; }
+.cover-ph--life    { background: #c98a3d; }
+.cover-ph--clothes { background: #b06a92; }
+.cover-ph--sport   { background: #d05a52; }
+.cover-ph--other   { background: #7a828e; }
 
-/* ===== 商品卡片 hover（无阴影，用位移 + 边框） ===== */
+/* 商品卡片 hover：上浮 + 阴影加深（不靠边框变色） */
 .goods-card {
-  transition: transform 0.16s ease, border-color 0.16s ease;
-}
-.goods-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
+  cursor: pointer;
+  height: 100%;
 }

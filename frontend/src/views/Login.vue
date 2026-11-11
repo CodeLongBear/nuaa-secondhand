@@ -78,7 +78,7 @@ async function handleLogin() {
 }
 .subtitle {
   text-align: center;
-  color: #909399;
+  color: var(--faint);
   margin-bottom: 24px;
   font-size: 14px;
 }
