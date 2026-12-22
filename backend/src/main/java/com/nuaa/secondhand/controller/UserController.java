@@ -1,9 +1,13 @@
 package com.nuaa.secondhand.controller;
 
+import com.nuaa.secondhand.annotation.RateLimit;
 import com.nuaa.secondhand.dto.LoginFormDTO;
 import com.nuaa.secondhand.dto.Result;
 import com.nuaa.secondhand.service.UserService;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,20 +18,22 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/user")
+@Validated
 public class UserController {
 
     @Resource
     private UserService userService;
 
     /** 发送验证码 */
+    @RateLimit(limit = 5, seconds = 60, message = "验证码发送过于频繁，请稍后再试")
     @PostMapping("/code")
-    public Result sendCode(@RequestParam String studentNo) {
+    public Result sendCode(@RequestParam @NotBlank(message = "学号不能为空") String studentNo) {
         return userService.sendCode(studentNo);
     }
 
     /** 登录 */
     @PostMapping("/login")
-    public Result login(@RequestBody LoginFormDTO loginForm) {
+    public Result login(@Valid @RequestBody LoginFormDTO loginForm) {
         return userService.login(loginForm);
     }
 

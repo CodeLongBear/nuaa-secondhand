@@ -1,8 +1,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
 import { getMessages, readMessage } from '../api'
 
+const router = useRouter()
 const list = ref([])
 const onlyUnread = ref(0)
 const typeMap = { 1: '下单', 2: '评论', 3: '关注', 4: '评价' }
@@ -13,11 +14,27 @@ async function load() {
   list.value = res.data || []
 }
 
-async function handleRead(msg) {
-  if (msg.isRead === 1) return
-  await readMessage(msg.id)
-  ElMessage.success('已标记已读')
-  load()
+// 按消息类型跳转到对应目标
+function goTarget(msg) {
+  if (!msg) return
+  if ((msg.type === 1 || msg.type === 2) && msg.goodsId) {
+    // 下单 / 评论 → 商品详情
+    router.push(`/goods/${msg.goodsId}`)
+  } else if (msg.type === 3 && msg.fromUserId) {
+    // 关注 → 对方主页
+    router.push(`/user/${msg.fromUserId}`)
+  } else if (msg.type === 4) {
+    // 评价 → 优先商品，否则对方主页
+    if (msg.goodsId) router.push(`/goods/${msg.goodsId}`)
+    else if (msg.fromUserId) router.push(`/user/${msg.fromUserId}`)
+  }
+}
+
+async function handleClick(msg) {
+  if (msg.isRead !== 1) {
+    try { await readMessage(msg.id) } catch (e) {}
+  }
+  goTarget(msg)
 }
 
 onMounted(load)
@@ -36,7 +53,7 @@ onMounted(load)
         @change="load"
       />
     </div>
-    <el-table :data="list" border @row-click="handleRead" style="cursor: pointer">
+    <el-table :data="list" border @row-click="handleClick" style="cursor: pointer">
       <el-table-column label="类型" width="100">
         <template #default="{ row }">
           <el-tag :type="typeTag[row.type]">{{ typeMap[row.type] || '消息' }}</el-tag>
@@ -50,6 +67,11 @@ onMounted(load)
         </template>
       </el-table-column>
       <el-table-column prop="createTime" label="时间" width="180" />
+      <el-table-column label="操作" width="90" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click.stop="handleClick(row)">查看</el-button>
+        </template>
+      </el-table-column>
     </el-table>
     <el-empty v-if="!list.length" description="暂无消息" />
   </div>

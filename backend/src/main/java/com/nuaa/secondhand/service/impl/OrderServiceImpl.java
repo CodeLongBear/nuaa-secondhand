@@ -74,6 +74,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setCreateTime(LocalDateTime.now());
         order.setUpdateTime(LocalDateTime.now());
         save(order);
+        // 失效商品缓存，让库存瞬时可见
+        stringRedisTemplate.delete(RedisConstants.CACHE_GOODS_KEY + goodsId);
         messageService.notify(userId, goods.getSellerId(), 1, "有用户下单了你的商品", goodsId);
         return Result.ok(order.getId());
     }
@@ -107,7 +109,16 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             return Result.fail("请勿重复下单");
         }
 
-        // 发消息异步下单（削峰）
+        // 同步扣 DB 库存（让数量瞬时减少），失败则回滚 Redis
+        if (goodsMapper.deductStock(goodsId) == 0) {
+            stringRedisTemplate.opsForValue().increment(stockKey);
+            stringRedisTemplate.opsForSet().remove(orderKey, String.valueOf(userId));
+            return Result.fail("库存不足");
+        }
+        // 失效商品缓存，让库存瞬时可见
+        stringRedisTemplate.delete(RedisConstants.CACHE_GOODS_KEY + goodsId);
+
+        // 发消息异步下单（只创建订单，削峰）
         rabbitTemplate.convertAndSend(
                 RabbitConfig.SECKILL_EXCHANGE, RabbitConfig.SECKILL_ROUTING_KEY, goodsId + ":" + userId);
         return Result.ok("抢购成功，订单生成中");
@@ -154,9 +165,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             if (goods != null) {
                 goodsMapper.addStock(order.getGoodsId());
                 if (Integer.valueOf(2).equals(goods.getStatus())) {
-                    goods.setStatus(1);
-                    goodsMapper.updateById(goods);
+                    // 只恢复在售状态，不覆盖刚回补的库存
+                    goodsMapper.restoreStatus(order.getGoodsId());
                 }
+                // 秒杀订单额外恢复：回补 Redis 秒杀库存 + 清除去重标记（否则无法再次抢购）
+                recoverSeckillOnCancel(order.getGoodsId(), order.getBuyerId());
+                // 失效商品详情缓存，保证库存/状态实时可见
+                stringRedisTemplate.delete(RedisConstants.CACHE_GOODS_KEY + order.getGoodsId());
             }
         } else {
             return Result.fail("非法的状态流转");
@@ -187,12 +202,20 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setUpdateTime(LocalDateTime.now());
         save(order);
 
-        // 原子扣库存 + 卖完自动下架（防数据库层超卖）
-        int updated = goodsMapper.deductStock(goodsId);
-        if (updated == 0) {
-            log.warn("秒杀下单：数据库扣库存失败（库存不足或不一致）goodsId={}", goodsId);
-        }
         messageService.notify(userId, goods.getSellerId(), 1, "有用户秒杀了你的商品", goodsId);
+    }
+
+    /** 取消秒杀订单时：回补 Redis 秒杀库存并清除去重标记（以去重集合是否含买家判断是否为秒杀单） */
+    private void recoverSeckillOnCancel(Long goodsId, Long buyerId) {
+        String orderSetKey = RedisConstants.SECKILL_ORDER_KEY + goodsId;
+        Boolean isSeckill = stringRedisTemplate.opsForSet().isMember(orderSetKey, String.valueOf(buyerId));
+        if (Boolean.TRUE.equals(isSeckill)) {
+            stringRedisTemplate.opsForSet().remove(orderSetKey, String.valueOf(buyerId));
+            String stockKey = RedisConstants.SECKILL_STOCK_KEY + goodsId;
+            if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(stockKey))) {
+                stringRedisTemplate.opsForValue().increment(stockKey);
+            }
+        }
     }
 
     private String generateOrderNo() {

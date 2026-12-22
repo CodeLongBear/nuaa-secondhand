@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, onActivated } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getHotGoods, seckill, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
@@ -30,10 +30,12 @@ function remaining() {
 }
 
 onMounted(() => {
-  load()
   timer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
+})
+onActivated(() => {
+  load()
 })
 onUnmounted(() => {
   if (timer) clearInterval(timer)
@@ -75,10 +77,10 @@ onUnmounted(() => {
 .countdown {
   margin-bottom: 16px;
   font-size: 14px;
-  color: #606266;
+  color: var(--muted);
 }
 .cd-time {
-  color: #e5484d;
+  color: var(--danger);
   font-weight: 700;
   font-size: 16px;
 }
@@ -97,7 +99,7 @@ onUnmounted(() => {
   background: #f5f7fa;
 }
 .desc {
-  color: #909399;
+  color: var(--faint);
   font-size: 13px;
   height: 40px;
   overflow: hidden;
@@ -109,7 +111,7 @@ onUnmounted(() => {
   justify-content: space-between;
 }
 .price {
-  color: var(--text);
+  color: var(--price);
   font-size: 20px;
   font-weight: 700;
 }

@@ -45,17 +45,17 @@ onMounted(load)
   margin-bottom: 8px;
 }
 .desc {
-  color: #909399;
+  color: var(--faint);
   font-size: 13px;
   margin: 8px 0;
 }
 .price {
-  color: var(--text);
+  color: var(--price);
   font-weight: 700;
   margin-right: 12px;
 }
 .loc {
-  color: #909399;
+  color: var(--faint);
   font-size: 12px;
 }
 </style>

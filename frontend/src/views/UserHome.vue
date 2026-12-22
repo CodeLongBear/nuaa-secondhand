@@ -1,8 +1,8 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getUserDetail, getUserGoods, isFollow, follow, resolveImage } from '../api'
+import { getUserDetail, getUserGoods, getUserReviews, isFollow, follow, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
 
 const route = useRoute()
@@ -10,13 +10,15 @@ const router = useRouter()
 const user = ref(null)
 const goodsList = ref([])
 const followed = ref(false)
+const reviews = ref([])
 
 async function load() {
   const id = route.params.id
-  const [u, g, f] = await Promise.all([getUserDetail(id), getUserGoods(id), isFollow(id)])
+  const [u, g, f, r] = await Promise.all([getUserDetail(id), getUserGoods(id), isFollow(id), getUserReviews(id)])
   user.value = u.data
   goodsList.value = g.data || []
   followed.value = !!f.data
+  reviews.value = r.data || []
 }
 
 async function toggleFollow() {
@@ -30,6 +32,8 @@ function goDetail(id) {
 }
 
 onMounted(load)
+// 切换到别的用户主页时重新加载
+watch(() => route.params.id, load)
 </script>
 
 <template>
@@ -39,11 +43,29 @@ onMounted(load)
         <div class="avatar">{{ (user.nickname || '?').charAt(0) }}</div>
         <div class="info">
           <h2>{{ user.nickname }}</h2>
-          <p class="sub">{{ user.school || '未知学院' }} · 信誉分 {{ user.credit || 0 }}</p>
+          <p class="sub">{{ user.school || '未知学院' }}</p>
+          <div class="rating-line">
+            <el-rate :model-value="Number(user.rating || 0)" disabled allow-half size="small" />
+            <span class="rating-score">{{ user.reviewCount ? Number(user.rating).toFixed(1) : '暂无评分' }}</span>
+            <span class="rating-count" v-if="user.reviewCount">{{ user.reviewCount }} 条评价 · 好评率 {{ user.positiveRate }}%</span>
+          </div>
         </div>
         <el-button :type="followed ? 'default' : 'primary'" @click="toggleFollow">
           {{ followed ? '已关注' : '关注 TA' }}
         </el-button>
+      </div>
+    </el-card>
+
+    <el-card style="margin-bottom: 20px">
+      <h3 style="margin-bottom: 16px">收到的评价</h3>
+      <el-empty v-if="!reviews.length" description="暂无评价" />
+      <div v-for="r in reviews" :key="r.id" class="review-item">
+        <div class="review-head">
+          <span class="review-name">{{ r.reviewerName }}</span>
+          <el-rate :model-value="r.score" disabled size="small" />
+          <span class="review-time">{{ r.createTime }}</span>
+        </div>
+        <div class="review-content">{{ r.content || '（无文字评价）' }}</div>
       </div>
     </el-card>
 
@@ -90,9 +112,48 @@ onMounted(load)
   flex: 1;
 }
 .sub {
-  color: #909399;
+  color: var(--faint);
   font-size: 13px;
   margin-top: 4px;
+}
+.rating-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.rating-score {
+  color: var(--rating);
+  font-weight: 600;
+  font-size: 14px;
+}
+.rating-count {
+  color: var(--faint);
+  font-size: 13px;
+}
+.review-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.review-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+.review-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--faint);
+}
+.review-content {
+  color: var(--muted);
+  font-size: 14px;
 }
 .cover {
   width: 100%;
