@@ -17,6 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /** 评价服务：交易完成后互评 + 信誉积分联动 */
 @Service
@@ -82,9 +86,22 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
 
     @Override
     public Result listByUser(Long userId) {
-        return Result.ok(this.list(new LambdaQueryWrapper<Review>()
+        List<Review> reviews = this.list(new LambdaQueryWrapper<Review>()
                 .eq(Review::getTargetUserId, userId)
-                .orderByDesc(Review::getCreateTime)));
+                .orderByDesc(Review::getCreateTime));
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Review r : reviews) {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", r.getId());
+            m.put("reviewerId", r.getReviewerId());
+            User reviewer = userMapper.selectById(r.getReviewerId());
+            m.put("reviewerName", reviewer != null ? reviewer.getNickname() : ("用户" + r.getReviewerId()));
+            m.put("score", r.getScore());
+            m.put("content", r.getContent());
+            m.put("createTime", r.getCreateTime());
+            result.add(m);
+        }
+        return Result.ok(result);
     }
 
     @Override

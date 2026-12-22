@@ -178,7 +178,16 @@ onMounted(load)
     <!-- 主卡片 -->
     <el-card :body-style="{ padding: '24px' }">
       <div v-if="images.length" class="gallery">
-        <img v-for="(img, i) in images" :key="i" :src="img" class="gallery-img" />
+        <el-image
+          v-for="(img, i) in images"
+          :key="i"
+          :src="img"
+          :preview-src-list="images"
+          :initial-index="i"
+          fit="cover"
+          class="gallery-img"
+          preview-teleported
+        />
       </div>
       <div v-else class="gallery cover-ph" :class="coverClass(goods.category)">
         <span class="cat-name">{{ goods.category }}</span>
@@ -278,8 +287,8 @@ onMounted(load)
 .gallery-img {
   width: 220px;
   height: 220px;
-  object-fit: cover;
   border-radius: var(--radius-card);
+  cursor: zoom-in;
 }
 .title-row {
   display: flex;

@@ -1,5 +1,6 @@
 package com.nuaa.secondhand.controller;
 
+import com.nuaa.secondhand.annotation.RateLimit;
 import com.nuaa.secondhand.dto.Result;
 import com.nuaa.secondhand.service.OrderService;
 import jakarta.annotation.Resource;
@@ -24,6 +25,7 @@ public class OrderController {
     }
 
     /** 秒杀下单 */
+    @RateLimit(limit = 10, seconds = 60, message = "抢购操作过于频繁，请稍后再试")
     @PostMapping("/seckill/{goodsId}")
     public Result seckill(@PathVariable Long goodsId) {
         return orderService.seckill(goodsId);

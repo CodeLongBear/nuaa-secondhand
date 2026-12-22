@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, onActivated } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getHotGoods, seckill, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
@@ -30,10 +30,12 @@ function remaining() {
 }
 
 onMounted(() => {
-  load()
   timer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
+})
+onActivated(() => {
+  load()
 })
 onUnmounted(() => {
   if (timer) clearInterval(timer)

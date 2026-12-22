@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGoodsList, getSearchHot, getSearchHistory, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
+import { CATEGORY_ICONS } from '../utils/category'
 
 const router = useRouter()
 const goodsList = ref([])
@@ -130,7 +131,7 @@ onMounted(() => {
           class="cat-chip"
           :class="{ on: category === c }"
           @click="pickCategory(c)"
-        >{{ c }}</span>
+        ><span class="chip-icon">{{ CATEGORY_ICONS[c] }}</span>{{ c }}</span>
       </div>
     </div>
 
@@ -236,6 +237,9 @@ onMounted(() => {
   color: var(--brand);
   font-weight: 600;
   background: var(--brand-soft);
+}
+.chip-icon {
+  margin-right: 5px;
 }
 
 /* 商品卡片 */

@@ -42,7 +42,7 @@ onMounted(load)
           <h3 class="name">{{ u.nickname }}</h3>
           <p class="school">{{ u.school || '未知学院' }}</p>
           <div class="meta">
-            <el-tag size="small" type="warning">信誉 {{ u.credit || 0 }}</el-tag>
+            <el-tag size="small" type="warning">⭐ {{ u.reviewCount ? Number(u.rating).toFixed(1) : '暂无' }}</el-tag>
             <el-tag size="small" type="info">{{ u.goodsCount }} 件在售</el-tag>
           </div>
           <el-button

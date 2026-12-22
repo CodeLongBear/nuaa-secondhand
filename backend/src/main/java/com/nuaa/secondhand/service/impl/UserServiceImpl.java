@@ -3,10 +3,12 @@ package com.nuaa.secondhand.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nuaa.secondhand.dto.LoginFormDTO;
+import com.nuaa.secondhand.dto.ReputationDTO;
 import com.nuaa.secondhand.dto.Result;
 import com.nuaa.secondhand.entity.Goods;
 import com.nuaa.secondhand.entity.User;
 import com.nuaa.secondhand.mapper.GoodsMapper;
+import com.nuaa.secondhand.mapper.ReviewMapper;
 import com.nuaa.secondhand.mapper.UserMapper;
 import com.nuaa.secondhand.service.UserService;
 import com.nuaa.secondhand.utils.RedisConstants;
@@ -34,6 +36,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Resource
     private GoodsMapper goodsMapper;
+
+    @Resource
+    private ReviewMapper reviewMapper;
 
     @Override
     public Result sendCode(String studentNo) {
@@ -104,6 +109,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             m.put("studentNo", u.getStudentNo());
             m.put("school", u.getSchool());
             m.put("credit", u.getCredit());
+            ReputationDTO rep = reviewMapper.reputation(u.getId());
+            m.put("rating", rep.getAvgScore());
+            m.put("reviewCount", rep.getReviewCount());
             m.put("goodsCount", goodsMapper.selectCount(new LambdaQueryWrapper<Goods>()
                     .eq(Goods::getSellerId, u.getId()).eq(Goods::getStatus, 1)));
             result.add(m);
@@ -123,6 +131,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         m.put("studentNo", u.getStudentNo());
         m.put("school", u.getSchool());
         m.put("credit", u.getCredit());
+        // 信誉统计：平均评分 + 评价数 + 好评率
+        ReputationDTO rep = reviewMapper.reputation(id);
+        m.put("rating", rep.getAvgScore());
+        m.put("reviewCount", rep.getReviewCount());
+        int positiveRate = rep.getReviewCount() != null && rep.getReviewCount() > 0
+                ? (int) Math.round(rep.getGoodCount() * 100.0 / rep.getReviewCount()) : 0;
+        m.put("positiveRate", positiveRate);
         return Result.ok(m);
     }
 
