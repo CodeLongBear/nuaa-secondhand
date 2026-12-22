@@ -23,8 +23,7 @@ application-local.yml
 *.log
 logs/
 
-# 上传的图片（本地运行产物）
-backend/uploads/
+# 商品图片随代码提交（课程设计演示需要）
 
 # 工具目录（本地 Redis 等）
 tools/redis/
