@@ -1,6 +1,6 @@
 import request from './request'
 
-export const BASE_URL = 'http://localhost:8081'
+export const BASE_URL = import.meta.env.MODE === 'demo' ? window.location.origin : 'http://localhost:8081'
 
 // 图片 URL 前缀（后端返回 /uploads/xxx 相对路径）
 export const resolveImage = (url) => {
@@ -32,7 +32,7 @@ export const getSearchHot = () => request.get('/goods/search/hot')
 // ============ 订单 ============
 export const createOrder = (goodsId) => request.post(`/order/${goodsId}`)
 export const seckill = (goodsId) => request.post(`/order/seckill/${goodsId}`)
-export const getMyOrders = () => request.get('/order/my')
+export const getMyOrders = (selling = false) => request.get('/order/my', { params: { selling } })
 export const updateOrderStatus = (orderId, status) => request.put(`/order/${orderId}/${status}`)
 
 // ============ 关注 / Feed ============

@@ -164,6 +164,8 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (userId == null) {
             return Result.fail("未登录");
         }
+        goods.setId(null);
+        goods.setDeleted(0);
         goods.setSellerId(userId);
         goods.setStatus(1);
         goods.setViewCount(0);
@@ -191,8 +193,19 @@ public class GoodsServiceImpl extends ServiceImpl<GoodsMapper, Goods> implements
         if (db == null || !db.getSellerId().equals(userId)) {
             return Result.fail("无权操作该商品");
         }
-        goods.setUpdateTime(LocalDateTime.now());
-        updateById(goods);
+        Goods changes = new Goods();
+        changes.setId(db.getId());
+        changes.setTitle(goods.getTitle());
+        changes.setDescription(goods.getDescription());
+        changes.setCategory(goods.getCategory());
+        changes.setPrice(goods.getPrice());
+        changes.setImages(goods.getImages());
+        changes.setLocation(goods.getLocation());
+        changes.setLongitude(goods.getLongitude());
+        changes.setLatitude(goods.getLatitude());
+        changes.setConditionDesc(goods.getConditionDesc());
+        changes.setUpdateTime(LocalDateTime.now());
+        if (!updateById(changes)) return Result.fail("商品已变更，请刷新后重试");
         stringRedisTemplate.delete(RedisConstants.CACHE_GOODS_KEY + goods.getId());
         return Result.ok();
     }

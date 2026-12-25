@@ -20,6 +20,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new LoginInterceptor(stringRedisTemplate))
                 .excludePathPatterns(
+                        "/", "/index.html", "/assets/**", "/favicon.ico",
                         "/user/login",
                         "/user/register",
                         "/user/code",

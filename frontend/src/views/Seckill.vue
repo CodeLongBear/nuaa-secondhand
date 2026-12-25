@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { getHotGoods, seckill, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
 
+const pending = ref(new Set())
 const goodsList = ref([])
 const now = ref(Date.now())
 let timer = null
@@ -14,9 +15,15 @@ async function load() {
 }
 
 async function handleSeckill(goodsId) {
-  await seckill(goodsId)
-  ElMessage.success('抢购成功，订单生成中')
-  load()
+  if (pending.value.has(goodsId)) return
+  pending.value.add(goodsId)
+  try {
+    await seckill(goodsId)
+    ElMessage.success('抢购成功，可在我的订单中查看')
+    await load()
+  } finally {
+    pending.value.delete(goodsId)
+  }
 }
 
 function remaining() {
@@ -63,7 +70,7 @@ onUnmounted(() => {
             <span class="price num">￥{{ g.price }}</span>
             <el-tag type="danger">库存 {{ g.stock }}</el-tag>
           </div>
-          <el-button type="danger" style="width: 100%; margin-top: 12px" @click="handleSeckill(g.id)">
+          <el-button type="danger" style="width: 100%; margin-top: 12px" :loading="pending.has(g.id)" @click="handleSeckill(g.id)">
             立即抢购
           </el-button>
         </el-card>

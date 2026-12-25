@@ -97,7 +97,7 @@ function logout() {
 
       <main class="content">
         <router-view v-slot="{ Component }">
-          <keep-alive include="Home,Nearby,Seckill,Feed,Favorites,Users">
+          <keep-alive :key="userStore.token" include="Home,Nearby,Seckill,Feed,Favorites,Users">
             <component :is="Component" />
           </keep-alive>
         </router-view>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onActivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGoodsList, getSearchHot, getSearchHistory, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
@@ -44,6 +44,10 @@ async function loadHot() {
 }
 
 async function loadHistory() {
+  if (!localStorage.getItem('token')) {
+    historyWords.value = []
+    return
+  }
   try {
     const res = await getSearchHistory()
     historyWords.value = res.data || []
@@ -71,7 +75,7 @@ function goDetail(id) {
   router.push(`/goods/${id}`)
 }
 
-onMounted(() => {
+onActivated(() => {
   load()
   loadHot()
   loadHistory()

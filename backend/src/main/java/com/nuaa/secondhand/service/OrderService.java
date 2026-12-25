@@ -9,11 +9,11 @@ public interface OrderService extends IService<Order> {
     /** 普通下单 */
     Result createOrder(Long goodsId);
 
-    /** 秒杀下单（Lua + 分布式锁 + RabbitMQ 异步） */
+    /** 秒杀下单（同步事务） */
     Result seckill(Long goodsId);
 
-    /** 我的订单（买家） */
-    Result myOrders();
+    /** 我的订单（买家或卖家） */
+    Result myOrders(boolean selling);
 
     /** 更新订单状态（买家/卖家） */
     Result updateStatus(Long orderId, Integer status);

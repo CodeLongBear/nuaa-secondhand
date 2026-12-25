@@ -29,7 +29,7 @@ echo.
 
 REM ---- 2. 依赖服务检查（仅提示，不阻断）----
 netstat -ano | findstr ":3306" | findstr "LISTENING" >nul 2>nul && (echo [OK]  MySQL 3306) || (echo [警告] MySQL 3306 未运行，请先启动)
-netstat -ano | findstr ":5672" | findstr "LISTENING" >nul 2>nul && (echo [OK]  RabbitMQ 5672) || (echo [警告] RabbitMQ 5672 未运行，秒杀功能不可用)
+netstat -ano | findstr ":5672" | findstr "LISTENING" >nul 2>nul && (echo [OK]  RabbitMQ 5672) || (echo [警告] RabbitMQ 5672 未运行，异步通知不可用)
 echo.
 
 REM ---- 3. 前端依赖（首次自动安装）----

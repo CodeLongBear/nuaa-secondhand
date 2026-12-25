@@ -51,7 +51,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 TimeUnit.MINUTES
         );
         // 开发环境直接返回验证码，生产应改为发送短信
-        log.info("学号 {} 的验证码：{}", studentNo, code);
+
         return Result.ok(code);
     }
 
@@ -61,8 +61,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         String code = loginForm.getCode();
 
         // 1. 校验验证码
-        String cacheCode = stringRedisTemplate.opsForValue().get(RedisConstants.LOGIN_CODE_KEY + studentNo);
-        if (cacheCode == null || !cacheCode.equals(code)) {
+        Long consumed = stringRedisTemplate.execute(
+                new org.springframework.data.redis.core.script.DefaultRedisScript<>(
+                        "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",
+                        Long.class),
+                java.util.List.of(RedisConstants.LOGIN_CODE_KEY + studentNo), code);
+        if (!Long.valueOf(1).equals(consumed)) {
             return Result.fail("验证码错误或已过期");
         }
 
@@ -71,7 +75,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user == null) {
             user = new User();
             user.setStudentNo(studentNo);
-            user.setNickname("同学" + studentNo.substring(studentNo.length() - 4));
+            user.setNickname("同学" + studentNo.substring(Math.max(0, studentNo.length() - 4)));
             user.setCredit(0);
             save(user);
         }

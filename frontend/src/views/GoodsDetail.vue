@@ -30,6 +30,7 @@ async function load() {
   const res = await getGoodsDetail(route.params.id)
   goods.value = res.data
   images.value = (res.data.images || '').split(',').filter(Boolean).map(resolveImage)
+  if (!localStorage.getItem('token')) return
   loadCurrentUser()
   loadUv()
   loadComments()
@@ -81,15 +82,19 @@ async function loadComments() {
   } catch (e) {}
 }
 
-async function handleBuy() {
-  await createOrder(goods.value.id)
-  ElMessage.success('下单成功')
-  router.push('/orders')
-}
+const purchasing = ref(false)
 
-async function handleSeckill() {
-  await seckill(goods.value.id)
-  ElMessage.success('抢购请求已提交')
+async function handleBuy() {
+  if (purchasing.value) return
+  purchasing.value = true
+  try {
+    const purchase = goods.value.isHot === 1 ? seckill : createOrder
+    await purchase(goods.value.id)
+    ElMessage.success('下单成功')
+    await router.push('/orders')
+  } finally {
+    purchasing.value = false
+  }
 }
 
 async function toggleFavorite() {
@@ -219,8 +224,10 @@ onMounted(load)
       <p class="desc">{{ goods.description }}</p>
 
       <div class="actions">
-        <el-button type="primary" size="large" round @click="handleBuy">立即购买</el-button>
-        <el-button v-if="goods.isHot === 1" type="danger" size="large" round @click="handleSeckill">抢购</el-button>
+        <el-button v-if="!isSeller" :type="goods.isHot === 1 ? 'danger' : 'primary'" size="large" round
+          :loading="purchasing" :disabled="goods.status !== 1 || goods.stock < 1" @click="handleBuy">
+          {{ goods.status !== 1 || goods.stock < 1 ? '暂不可购' : goods.isHot === 1 ? '抢购' : '立即购买' }}
+        </el-button>
         <el-button size="large" round :type="favorited ? 'warning' : 'default'" @click="toggleFavorite">
           {{ favorited ? '已收藏' : '收藏' }}
         </el-button>

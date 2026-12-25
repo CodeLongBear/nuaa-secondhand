@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/order")
@@ -33,8 +34,8 @@ public class OrderController {
 
     /** 我的订单 */
     @GetMapping("/my")
-    public Result my() {
-        return orderService.myOrders();
+    public Result my(@RequestParam(defaultValue = "false") boolean selling) {
+        return orderService.myOrders(selling);
     }
 
     /** 更新订单状态 */

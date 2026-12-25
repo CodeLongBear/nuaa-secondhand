@@ -33,3 +33,5 @@ tools/rabbitmq/
 # OS
 .DS_Store
 Thumbs.db
+
+/delivery/

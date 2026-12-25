@@ -119,10 +119,10 @@ onMounted(async () => {
           <el-input-number v-model="form.latitude" :precision="4" :step="0.01" style="width: 100%" />
         </div>
       </el-form-item>
-      <el-form-item label="库存">
+      <el-form-item v-if="!editId" label="库存">
         <el-input-number v-model="form.stock" :min="1" />
       </el-form-item>
-      <el-form-item label="热门抢购">
+      <el-form-item v-if="!editId" label="热门抢购">
         <el-switch v-model="form.isHot" :active-value="1" :inactive-value="0" active-text="是" inactive-text="否" />
       </el-form-item>
       <el-form-item>
