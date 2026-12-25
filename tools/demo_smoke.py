@@ -15,7 +15,14 @@ def login(no):
     return call('/user/login', method='POST', json={'studentNo':no, 'code':code})
 
 assert 'app' in requests.get(base, timeout=8).text
-assert len(call('/goods/list')) >= 4
+goods = call('/goods/list?size=30')
+photos = {item['images'] for item in goods}
+assert len(goods) == 20 and photos == {f'/uploads/photo{i:02}.jpg' for i in range(1, 21)}
+for path in photos:
+    response = requests.get(base + path, timeout=8)
+    response.raise_for_status()
+    assert response.content.startswith(bytes.fromhex('ffd8')), path
+print('20 product images OK')
 seller = login('20210001')
 buyer = login('20210002')
 print('login OK')

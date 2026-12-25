@@ -42,6 +42,8 @@ nuaa-secondhand/
 
 ### 1. 初始化数据库
 
+以下命令用于空库。已有数据库请跳过演示数据导入。演示版自动加载 20 件商品及配图，无需手动导入。
+
 ```bash
 mysql -u root -p < sql/init.sql
 ```

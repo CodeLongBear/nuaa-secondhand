@@ -20,6 +20,13 @@ sql = re.sub(r"(?m)^ +KEY .*\n", "", sql)
 sql = re.sub(r",\s*\);", "\n);", sql)
 sql += "\nINSERT INTO tb_user(student_no,nickname,school,credit) VALUES ('20210002','买家同学','计算机学院',0);\n"
 (out / "demo.sql").write_text(sql, encoding="utf8")
+uploads = out / "uploads"
+uploads.mkdir(exist_ok=True)
+photos = set(re.findall(r"/uploads/(photo[0-9]{2}\.jpg)", sql))
+if len(photos) != 20:
+    raise RuntimeError("演示数据需要 20 张商品照片")
+for name in photos:
+    shutil.copyfile(root / "backend/uploads" / name, uploads / name)
 dist = root / "frontend/dist"
 if any("http://localhost:8081" in f.read_text(encoding="utf8") for f in (dist / "assets").glob("api-*.js")):
     raise RuntimeError("请先使用 npm run build -- --mode demo")

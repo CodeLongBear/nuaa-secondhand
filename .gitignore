@@ -23,8 +23,9 @@ application-local.yml
 *.log
 logs/
 
-# 上传的图片（本地运行产物）
-backend/uploads/
+# 只跟踪课程演示图片，忽略运行时上传文件
+backend/uploads/*
+!backend/uploads/photo[0-9][0-9].jpg
 
 # 工具目录（本地 Redis 等）
 tools/redis/
