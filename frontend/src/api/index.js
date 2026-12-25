@@ -1,6 +1,6 @@
 import request from './request'
 
-export const BASE_URL = import.meta.env.MODE === 'demo' ? window.location.origin : 'http://localhost:8081'
+export const BASE_URL = 'http://localhost:8081'
 
 // 图片 URL 前缀（后端返回 /uploads/xxx 相对路径）
 export const resolveImage = (url) => {

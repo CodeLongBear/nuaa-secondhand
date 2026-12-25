@@ -2,7 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const request = axios.create({
-  baseURL: import.meta.env.MODE === 'demo' ? window.location.origin : 'http://localhost:8081',
+  baseURL: 'http://localhost:8081',
   timeout: 30000
 })
 
@@ -29,8 +29,7 @@ request.interceptors.response.use(
     if (err.response && err.response.status === 401) {
       ElMessage.error('请先登录')
       localStorage.removeItem('token')
-      window.location.replace(import.meta.env.MODE === 'demo' ? '/#/login' : '/login')
-      if (import.meta.env.MODE === 'demo') window.location.reload()
+      window.location.replace('/login')
     } else {
       ElMessage.error('网络请求失败')
     }

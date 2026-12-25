@@ -25,9 +25,6 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Resource
     private RabbitTemplate rabbitTemplate;
 
-    @org.springframework.beans.factory.annotation.Value("${app.direct-notifications:false}")
-    private boolean directNotifications;
-
     @Resource
     private ObjectMapper objectMapper;
 
@@ -37,16 +34,6 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
             return;
         }
         try {
-            if (directNotifications) {
-                Message notification = new Message();
-                notification.setFromUserId(fromUserId);
-                notification.setToUserId(toUserId);
-                notification.setType(type);
-                notification.setContent(content);
-                notification.setGoodsId(goodsId);
-                save(notification);
-                return;
-            }
             Map<String, Object> msg = new HashMap<>();
             msg.put("fromUserId", fromUserId);
             msg.put("toUserId", toUserId);
