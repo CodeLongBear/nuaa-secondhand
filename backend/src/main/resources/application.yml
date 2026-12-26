@@ -27,7 +27,7 @@ spring:
     port: 5672
     username: guest
     password: guest
-    # 秒杀异步下单队列
+    # 站内通知及历史抢购队列
     listener:
       simple:
         acknowledge-mode: auto

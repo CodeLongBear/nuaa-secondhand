@@ -2,7 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const request = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || window.location.origin,
+  baseURL: 'http://localhost:8081',
   timeout: 30000
 })
 
@@ -31,10 +31,8 @@ request.interceptors.response.use(
     if (status === 401) {
       ElMessage.error('请先登录')
       localStorage.removeItem('token')
-      window.location.replace(import.meta.env.VITE_ROUTER_MODE === 'hash' ? '/#/login' : '/login')
-      if (import.meta.env.VITE_ROUTER_MODE === 'hash') window.location.reload()
+      window.location.replace('/login')
     } else if (msg) {
-      // 从非 2xx 响应读取业务提示（400/403/404/409/429/500）
       ElMessage.error(msg)
     } else if (err.code === 'ECONNABORTED') {
       ElMessage.error('请求超时，请重试')

@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   { path: '/', redirect: '/home' },
@@ -21,7 +21,7 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: import.meta.env.VITE_ROUTER_MODE === 'hash' ? createWebHashHistory() : createWebHistory(),
+  history: createWebHistory(),
   routes
 })
 

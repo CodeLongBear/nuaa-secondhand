@@ -62,15 +62,15 @@ REM ---- 6. 启动前端 ----
 netstat -ano | findstr ":5173" | findstr "LISTENING" >nul 2>nul
 if errorlevel 1 (
     echo [启动] 前端      5173
-    start "Frontend" /d "%FRONTEND%" cmd /k "npm run dev"
+    start "Frontend" /d "%FRONTEND%" cmd /k "npm run dev -- --port 5173 --strictPort"
 ) else (
     echo [跳过] 前端已在运行
 )
 
 echo.
 echo ==================================================
-echo   后端 http://localhost:8081
-echo   前端 http://localhost:5173  ^(浏览器打开^)
+echo   后端 API 端口 8081
+echo   系统入口 http://localhost:5173  ^(浏览器打开^)
 echo   登录学号 20210001（验证码开发模式明文显示）
 echo   停止服务请运行 stop.bat
 echo ==================================================

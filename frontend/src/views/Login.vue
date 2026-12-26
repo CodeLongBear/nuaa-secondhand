@@ -17,12 +17,7 @@ async function handleSendCode() {
     return
   }
   const res = await sendCode(form.value.studentNo)
-  if (import.meta.env.VITE_ROUTER_MODE === 'hash') {
-    form.value.code = res.data
-    ElMessage.success('本机演示验证码已填入，请点击登录')
-  } else {
-    ElMessage.success('验证码已发送：' + res.data + '（开发模式明文展示）')
-  }
+  ElMessage.success('验证码已发送：' + res.data + '（开发模式明文展示）')
   countdown.value = 60
   const timer = setInterval(() => {
     countdown.value--

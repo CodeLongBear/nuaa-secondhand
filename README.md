@@ -1,6 +1,6 @@
 # 校园二手交易平台
 
-**课程演示**　请先读 [交付与答辩指南](docs/09-交付与答辩指南.md)。演示版使用 H2 内存库与独立 Redis，常规开发环境使用 MySQL 和 RabbitMQ。旧设计文档描述的异步抢购流程已调整，当前实现以本指南与代码为准。
+**课程演示**　请先读 [交付与答辩指南](docs/09-交付与答辩指南.md)。双击 `start.bat`，访问 http://localhost:5173 。开发与答辩共用 MySQL、Redis 和 RabbitMQ。旧设计文档描述的异步抢购流程已调整，当前实现以本指南与代码为准。
 
 基于 **Java Spring Boot + Redis + RabbitMQ + MySQL** 的校园二手交易平台，融入 **AI Agent**（智能推荐 + 议价咨询）。业务原创（校园二手交易），技术架构参考黑马点评（Redis 高并发实战）。
 
@@ -17,7 +17,7 @@
 
 ## 环境要求
 
-- JDK 17、Maven 3.8+、Node 18+、MySQL 8.0
+- JDK 17、Maven 3.8+、Node 22.12+、MySQL 8.0
 - Redis 5+（本项目用 `tools/redis/redis-server.exe`，端口 6379）
 - RabbitMQ 3.13（端口 5672，管理界面 15672，账号 guest/guest）
 
@@ -42,7 +42,7 @@ nuaa-secondhand/
 
 ### 1. 初始化数据库
 
-以下命令用于空库。已有数据库请跳过演示数据导入。演示版自动加载 20 件商品及配图，无需手动导入。
+以下命令仅用于空库，包含 20 件带图商品。已有旧库请先备份，按交付指南执行 `sql/merge_products.sql` 补齐商品，不要重新初始化。
 
 ```bash
 mysql -u root -p < sql/init.sql
