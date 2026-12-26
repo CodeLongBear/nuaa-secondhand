@@ -10,6 +10,7 @@ const route = useRoute()
 const nav = [
   { path: '/home', label: '首页' },
   { path: '/seckill', label: '限时抢购' },
+  { path: '/mine', label: '我的' },
   { path: '/nearby', label: '附近好物' },
   { path: '/feed', label: '关注动态' },
   { path: '/users', label: '用户' },

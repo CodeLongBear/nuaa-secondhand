@@ -1,65 +1,79 @@
 package com.nuaa.secondhand.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nuaa.secondhand.dto.Result;
+import com.nuaa.secondhand.entity.Sign;
+import com.nuaa.secondhand.entity.User;
+import com.nuaa.secondhand.mapper.SignMapper;
+import com.nuaa.secondhand.mapper.UserMapper;
 import com.nuaa.secondhand.service.SignService;
-import com.nuaa.secondhand.utils.RedisConstants;
 import com.nuaa.secondhand.utils.UserHolder;
 import jakarta.annotation.Resource;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.connection.BitFieldSubCommands;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-/** 签到服务：BitMap 记录 + BitField 统计连续天数 */
-@Slf4j
+/** 签到服务：持久化到 MySQL，签到发放奖励金（连续天数对应，封顶 5 元/天） */
 @Service
-public class SignServiceImpl implements SignService {
+public class SignServiceImpl extends ServiceImpl<SignMapper, Sign> implements SignService {
 
     @Resource
-    private StringRedisTemplate stringRedisTemplate;
+    private UserMapper userMapper;
 
     @Override
     public Result sign() {
         Long userId = UserHolder.getUserId();
-        LocalDate now = LocalDate.now();
-        String key = RedisConstants.SIGN_KEY + userId + ":" + now.format(DateTimeFormatter.ofPattern("yyyyMM"));
-        int dayOfMonth = now.getDayOfMonth();
-        stringRedisTemplate.opsForValue().setBit(key, dayOfMonth - 1, true);
-        return Result.ok();
+        LocalDate today = LocalDate.now();
+        // 幂等：当天已签到则跳过（不重复奖励）
+        long exist = this.count(new LambdaQueryWrapper<Sign>()
+                .eq(Sign::getUserId, userId)
+                .eq(Sign::getSignDate, today));
+        if (exist == 0) {
+            Sign sign = new Sign();
+            sign.setUserId(userId);
+            sign.setSignDate(today);
+            sign.setCreateTime(LocalDateTime.now());
+            save(sign);
+            // 奖励金 = 连续签到天数（封顶 5 元/天），合理不多给
+            int streak = calcStreak(userId, today);
+            int reward = Math.min(streak, 5);
+            User user = userMapper.selectById(userId);
+            if (user != null) {
+                int cur = user.getReward() == null ? 0 : user.getReward();
+                user.setReward(cur + reward);
+                userMapper.updateById(user);
+            }
+            return Result.ok(1);
+        }
+        // 今日已签到
+        return Result.ok(0);
     }
 
     @Override
     public Result signCount() {
         Long userId = UserHolder.getUserId();
-        LocalDate now = LocalDate.now();
-        String key = RedisConstants.SIGN_KEY + userId + ":" + now.format(DateTimeFormatter.ofPattern("yyyyMM"));
-        int dayOfMonth = now.getDayOfMonth();
+        LocalDate today = LocalDate.now();
+        return Result.ok(calcStreak(userId, today));
+    }
 
-        // 取出本月前 dayOfMonth 个 bit，组成无符号整数
-        List<Long> result = stringRedisTemplate.opsForValue().bitField(
-                key,
-                BitFieldSubCommands.create()
-                        .get(BitFieldSubCommands.BitFieldType.unsigned(dayOfMonth))
-                        .valueAt(0)
-        );
-        if (result == null || result.isEmpty() || result.get(0) == null) {
-            return Result.ok(0);
-        }
-        long num = result.get(0);
-        // BITFIELD 返回值的 bit0 = 今天（最大 offset），从低位往回数连续签到天数
+    /** 从今天往前数连续签到天数 */
+    private int calcStreak(Long userId, LocalDate today) {
+        List<Sign> signs = this.list(new LambdaQueryWrapper<Sign>()
+                .eq(Sign::getUserId, userId)
+                .ge(Sign::getSignDate, today.withDayOfMonth(1))
+                .le(Sign::getSignDate, today));
+        Set<LocalDate> dates = signs.stream().map(Sign::getSignDate).collect(Collectors.toSet());
         int count = 0;
-        while (num != 0) {
-            if ((num & 1L) == 1) {
-                count++;
-                num >>>= 1;
-            } else {
-                break;
-            }
+        LocalDate cursor = today;
+        while (dates.contains(cursor)) {
+            count++;
+            cursor = cursor.minusDays(1);
         }
-        return Result.ok(count);
+        return count;
     }
 }

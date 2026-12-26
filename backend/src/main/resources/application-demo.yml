@@ -22,6 +22,7 @@ spring:
         auto-startup: false
 app:
   direct-notifications: true
+  demo-mode: true
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl

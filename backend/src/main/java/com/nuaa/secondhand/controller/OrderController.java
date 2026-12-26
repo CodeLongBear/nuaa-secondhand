@@ -34,8 +34,10 @@ public class OrderController {
 
     /** 我的订单 */
     @GetMapping("/my")
-    public Result my(@RequestParam(defaultValue = "false") boolean selling) {
-        return orderService.myOrders(selling);
+    public Result my(@RequestParam(defaultValue = "false") boolean selling,
+                     @RequestParam(defaultValue = "1") int page,
+                     @RequestParam(defaultValue = "20") int size) {
+        return orderService.myOrders(selling, page, size);
     }
 
     /** 更新订单状态 */

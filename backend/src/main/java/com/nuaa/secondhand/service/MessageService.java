@@ -9,8 +9,8 @@ public interface MessageService extends IService<Message> {
     /** 发送站内通知（走 MQ 异步落库） */
     void notify(Long fromUserId, Long toUserId, Integer type, String content, Long goodsId);
 
-    /** 我的消息列表（onlyUnread=1 只看未读） */
-    Result list(Integer onlyUnread);
+    /** 我的消息列表（onlyUnread=1 只看未读），分页 */
+    Result list(Integer onlyUnread, int page, int size);
 
     /** 标记已读 */
     Result markRead(Long messageId);

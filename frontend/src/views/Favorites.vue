@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onActivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getMyFavorites, removeFavorite, resolveImage } from '../api'
@@ -23,7 +23,8 @@ function goDetail(id) {
   router.push(`/goods/${id}`)
 }
 
-onMounted(load)
+// keep-alive 缓存下，onActivated 在首次挂载和每次切回都会触发，保证收藏列表实时
+onActivated(load)
 </script>
 
 <template>

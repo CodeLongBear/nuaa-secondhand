@@ -11,14 +11,26 @@ const user = ref(null)
 const goodsList = ref([])
 const followed = ref(false)
 const reviews = ref([])
+const goodsPage = ref(1)
+const reviewsPage = ref(1)
+const size = ref(20)
+const goodsTotal = ref(0)
+const reviewsTotal = ref(0)
 
 async function load() {
   const id = route.params.id
-  const [u, g, f, r] = await Promise.all([getUserDetail(id), getUserGoods(id), isFollow(id), getUserReviews(id)])
+  const [u, g, f, r] = await Promise.all([
+    getUserDetail(id),
+    getUserGoods(id, goodsPage.value, size.value),
+    isFollow(id),
+    getUserReviews(id, reviewsPage.value, size.value)
+  ])
   user.value = u.data
   goodsList.value = g.data || []
+  goodsTotal.value = g.total || 0
   followed.value = !!f.data
   reviews.value = r.data || []
+  reviewsTotal.value = r.total || 0
 }
 
 async function toggleFollow() {
@@ -67,6 +79,14 @@ watch(() => route.params.id, load)
         </div>
         <div class="review-content">{{ r.content || '（无文字评价）' }}</div>
       </div>
+      <el-pagination
+        v-model:current-page="reviewsPage"
+        :page-size="size"
+        :total="reviewsTotal"
+        layout="prev, pager, next, total"
+        style="margin-top: 12px; justify-content: flex-end"
+        @current-change="load"
+      />
     </el-card>
 
     <h3 style="margin-bottom: 16px">TA 的在售商品</h3>
@@ -86,6 +106,14 @@ watch(() => route.params.id, load)
         </el-card>
       </el-col>
     </el-row>
+    <el-pagination
+      v-model:current-page="goodsPage"
+      :page-size="size"
+      :total="goodsTotal"
+      layout="prev, pager, next, total"
+      style="margin-top: 16px; justify-content: flex-end"
+      @current-change="load"
+    />
     <el-empty v-if="!goodsList.length" description="TA 还没有在售商品" />
   </div>
 </template>

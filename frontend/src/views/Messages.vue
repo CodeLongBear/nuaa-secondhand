@@ -6,12 +6,16 @@ import { getMessages, readMessage } from '../api'
 const router = useRouter()
 const list = ref([])
 const onlyUnread = ref(0)
+const page = ref(1)
+const size = ref(20)
+const total = ref(0)
 const typeMap = { 1: '下单', 2: '评论', 3: '关注', 4: '评价' }
 const typeTag = { 1: 'primary', 2: 'info', 3: 'success', 4: 'warning' }
 
 async function load() {
-  const res = await getMessages(onlyUnread.value)
+  const res = await getMessages(onlyUnread.value, page.value, size.value)
   list.value = res.data || []
+  total.value = res.total || 0
 }
 
 // 按消息类型跳转到对应目标
@@ -50,7 +54,7 @@ onMounted(load)
         :inactive-value="0"
         active-text="仅看未读"
         inactive-text="全部"
-        @change="load"
+        @change="page = 1; load()"
       />
     </div>
     <el-table :data="list" border @row-click="handleClick" style="cursor: pointer">
@@ -73,6 +77,14 @@ onMounted(load)
         </template>
       </el-table-column>
     </el-table>
+    <el-pagination
+      v-model:current-page="page"
+      :page-size="size"
+      :total="total"
+      layout="prev, pager, next, total"
+      style="margin-top: 16px; justify-content: flex-end"
+      @current-change="load"
+    />
     <el-empty v-if="!list.length" description="暂无消息" />
   </div>
 </template>

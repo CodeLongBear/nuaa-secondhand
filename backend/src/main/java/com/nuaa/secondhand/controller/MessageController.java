@@ -19,8 +19,10 @@ public class MessageController {
 
     /** 消息列表 */
     @GetMapping("/list")
-    public Result list(@RequestParam(defaultValue = "0") Integer onlyUnread) {
-        return messageService.list(onlyUnread);
+    public Result list(@RequestParam(defaultValue = "0") Integer onlyUnread,
+                       @RequestParam(defaultValue = "1") int page,
+                       @RequestParam(defaultValue = "20") int size) {
+        return messageService.list(onlyUnread, page, size);
     }
 
     /** 未读数 */

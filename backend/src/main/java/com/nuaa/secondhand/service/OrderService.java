@@ -12,8 +12,8 @@ public interface OrderService extends IService<Order> {
     /** 秒杀下单（同步事务） */
     Result seckill(Long goodsId);
 
-    /** 我的订单（买家或卖家） */
-    Result myOrders(boolean selling);
+    /** 我的订单（买家或卖家），分页 */
+    Result myOrders(boolean selling, int page, int size);
 
     /** 更新订单状态（买家/卖家） */
     Result updateStatus(Long orderId, Integer status);

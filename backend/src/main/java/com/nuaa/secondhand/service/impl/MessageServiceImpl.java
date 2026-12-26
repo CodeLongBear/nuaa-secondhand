@@ -1,6 +1,7 @@
 package com.nuaa.secondhand.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nuaa.secondhand.config.RabbitConfig;
@@ -61,15 +62,18 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     }
 
     @Override
-    public Result list(Integer onlyUnread) {
+    public Result list(Integer onlyUnread, int page, int size) {
         Long userId = UserHolder.getUserId();
+        page = Math.max(1, page);
+        size = Math.min(50, Math.max(1, size));
         LambdaQueryWrapper<Message> wrapper = new LambdaQueryWrapper<Message>()
                 .eq(Message::getToUserId, userId);
         if (Integer.valueOf(1).equals(onlyUnread)) {
             wrapper.eq(Message::getIsRead, 0);
         }
-        wrapper.orderByDesc(Message::getCreateTime);
-        return Result.ok(this.list(wrapper));
+        wrapper.orderByDesc(Message::getCreateTime).orderByDesc(Message::getId);
+        Page<Message> p = this.page(new Page<>(page, size), wrapper);
+        return Result.ok(p.getRecords(), p.getTotal());
     }
 
     @Override

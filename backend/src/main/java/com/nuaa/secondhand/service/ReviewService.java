@@ -9,8 +9,8 @@ public interface ReviewService extends IService<Review> {
     /** 交易完成后评价（回写信誉积分） */
     Result create(Long orderId, Integer score, String content);
 
-    /** 某用户收到的评价列表 */
-    Result listByUser(Long userId);
+    /** 某用户收到的评价列表，分页 */
+    Result listByUser(Long userId, int page, int size);
 
     /** 某订单的评价列表 */
     Result listByOrder(Long orderId);

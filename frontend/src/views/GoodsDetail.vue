@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getGoodsDetail, createOrder, seckill, addFavorite, removeFavorite, isFavorite,
-  getComments, addComment, getGoodsUv, getMe, deleteGoods, resolveImage, BASE_URL,
+  getComments, addComment, getGoodsUv, getMe, offlineGoods, resolveImage, BASE_URL,
   follow, isFollow
 } from '../api'
 import { coverClass } from '../utils/cover'
@@ -23,8 +23,17 @@ const consulting = ref(false)
 const question = ref('')
 const answer = ref('')
 const currentUserId = ref(null)
+const reward = ref(0)
 
 const isSeller = computed(() => goods.value && currentUserId.value && goods.value.sellerId === currentUserId.value)
+
+const discountPrice = computed(() => {
+  if (!goods.value || !reward.value) return null
+  const price = Number(goods.value.price)
+  const discount = Math.min(reward.value, Math.floor(price))
+  if (discount <= 0) return null
+  return (price - discount).toFixed(2)
+})
 
 async function load() {
   const res = await getGoodsDetail(route.params.id)
@@ -42,6 +51,7 @@ async function loadCurrentUser() {
   try {
     const res = await getMe()
     currentUserId.value = res.data?.id
+    reward.value = res.data?.reward || 0
   } catch (e) {}
 }
 
@@ -157,8 +167,8 @@ async function handleConsult() {
 }
 
 async function handleDelete() {
-  await ElMessageBox.confirm('确定下架该商品吗？', '提示', { type: 'warning' })
-  await deleteGoods(goods.value.id)
+  await ElMessageBox.confirm('确定下架该商品吗？下架后商品信息保留，可从「我的」重新查看。', '提示', { type: 'warning' })
+  await offlineGoods(goods.value.id)
   ElMessage.success('已下架')
   router.push('/home')
 }
@@ -206,6 +216,7 @@ onMounted(load)
 
       <div class="price-row">
         <span class="price price-lg num">￥{{ goods.price }}</span>
+        <span v-if="discountPrice" class="discount-price num">抵扣后 ￥{{ discountPrice }}</span>
         <span class="price-suffix">可小刀，面交优先</span>
       </div>
 
@@ -312,6 +323,11 @@ onMounted(load)
 .price-suffix {
   color: var(--faint);
   font-size: 13px;
+}
+.discount-price {
+  color: var(--brand);
+  font-size: 15px;
+  font-weight: 600;
 }
 .info-grid {
   display: grid;

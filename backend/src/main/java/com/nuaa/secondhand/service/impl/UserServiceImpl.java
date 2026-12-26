@@ -1,6 +1,7 @@
 package com.nuaa.secondhand.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.nuaa.secondhand.dto.LoginFormDTO;
 import com.nuaa.secondhand.dto.ReputationDTO;
@@ -15,6 +16,7 @@ import com.nuaa.secondhand.utils.RedisConstants;
 import com.nuaa.secondhand.utils.UserHolder;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /** 用户服务：验证码 + 登录 + 注册 */
 @Slf4j
@@ -40,6 +43,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Resource
     private ReviewMapper reviewMapper;
 
+    /** 登录连续失败锁定：阈值与时长 */
+    private static final int MAX_FAIL = 5;
+    private static final long LOCK_MINUTES = 15;
+
+    /** 演示模式：验证码明文返回。必须显式开启，生产环境保持关闭 */
+    @Value("${app.demo-mode:false}")
+    private boolean demoMode;
+
     @Override
     public Result sendCode(String studentNo) {
         // 生成 6 位验证码
@@ -50,25 +61,47 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 RedisConstants.LOGIN_CODE_TTL,
                 TimeUnit.MINUTES
         );
-        // 开发环境直接返回验证码，生产应改为发送短信
-
-        return Result.ok(code);
+        if (demoMode) {
+            // 演示模式：明文返回方便登录，仅供本地教学，不可公开部署
+            return Result.ok(code);
+        }
+        // 生产模式：通过短信等可信渠道发送，响应与日志均不显示明文
+        log.info("验证码已发送至学号 {}", studentNo);
+        return Result.ok("验证码已发送");
     }
 
     @Override
     public Result login(LoginFormDTO loginForm) {
         String studentNo = loginForm.getStudentNo();
         String code = loginForm.getCode();
+        String failKey = "login:fail:" + studentNo;
+        String lockKey = "login:lock:" + studentNo;
 
-        // 1. 校验验证码
+        // 0. 锁定检查
+        if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(lockKey))) {
+            return Result.fail("尝试次数过多，请稍后再试");
+        }
+
+        // 1. 校验验证码（原子消费：验证码成功使用后即失效）
         Long consumed = stringRedisTemplate.execute(
                 new org.springframework.data.redis.core.script.DefaultRedisScript<>(
                         "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",
                         Long.class),
                 java.util.List.of(RedisConstants.LOGIN_CODE_KEY + studentNo), code);
         if (!Long.valueOf(1).equals(consumed)) {
+            // 连续失败计数，超限锁定
+            Long fails = stringRedisTemplate.opsForValue().increment(failKey);
+            if (fails != null && fails == 1) {
+                stringRedisTemplate.expire(failKey, LOCK_MINUTES, TimeUnit.MINUTES);
+            }
+            if (fails != null && fails >= MAX_FAIL) {
+                stringRedisTemplate.opsForValue().set(lockKey, "1", LOCK_MINUTES, TimeUnit.MINUTES);
+                return Result.fail("验证码连续错误过多，请 15 分钟后重试");
+            }
             return Result.fail("验证码错误或已过期");
         }
+        // 登录成功，清除失败计数
+        stringRedisTemplate.delete(failKey);
 
         // 2. 查询用户，不存在则自动注册
         User user = query().eq("student_no", studentNo).one();
@@ -95,32 +128,66 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public Result me() {
-        Map<Object, Object> user = UserHolder.getUser();
-        if (user == null) {
+        Long userId = UserHolder.getUserId();
+        if (userId == null) {
             return Result.fail("未登录");
         }
-        return Result.ok(user);
+        User u = getById(userId);
+        if (u == null) {
+            return Result.fail("用户不存在");
+        }
+        Map<String, Object> m = new HashMap<>();
+        m.put("id", u.getId());
+        m.put("nickname", u.getNickname());
+        m.put("studentNo", u.getStudentNo());
+        m.put("school", u.getSchool());
+        m.put("credit", u.getCredit());
+        m.put("reward", u.getReward() == null ? 0 : u.getReward());
+        return Result.ok(m);
     }
 
     @Override
-    public Result listUsers() {
-        List<User> users = list(new LambdaQueryWrapper<User>().orderByDesc(User::getCredit));
+    public Result logout(String token) {
+        if (token != null && !token.isBlank()) {
+            stringRedisTemplate.delete(RedisConstants.LOGIN_USER_KEY + token);
+        }
+        return Result.ok();
+    }
+
+    @Override
+    public Result listUsers(int page, int size) {
+        page = Math.max(1, page);
+        size = Math.min(50, Math.max(1, size));
+        Page<User> p = this.page(new Page<>(page, size),
+                new LambdaQueryWrapper<User>().orderByDesc(User::getCredit).orderByDesc(User::getId));
+        List<User> users = p.getRecords();
         List<Map<String, Object>> result = new ArrayList<>();
+        if (users.isEmpty()) {
+            return Result.ok(result, p.getTotal());
+        }
+        // 批量聚合：评价统计 + 在售商品数各查一次，避免逐用户 N+1
+        List<Long> ids = users.stream().map(User::getId).collect(Collectors.toList());
+        Map<Long, ReputationDTO> repMap = reviewMapper.reputationBatch(ids).stream()
+                .collect(Collectors.toMap(ReputationDTO::getUserId, r -> r, (a, b) -> a));
+        Map<Long, Long> goodsCountMap = goodsMapper.countGoodsBySellers(ids).stream()
+                .collect(Collectors.toMap(
+                        m -> ((Number) m.get("sellerId")).longValue(),
+                        m -> ((Number) m.get("cnt")).longValue(),
+                        (a, b) -> a));
         for (User u : users) {
             Map<String, Object> m = new HashMap<>();
             m.put("id", u.getId());
             m.put("nickname", u.getNickname());
-            m.put("studentNo", u.getStudentNo());
+            m.put("studentNo", maskStudentNo(u.getStudentNo()));
             m.put("school", u.getSchool());
             m.put("credit", u.getCredit());
-            ReputationDTO rep = reviewMapper.reputation(u.getId());
-            m.put("rating", rep.getAvgScore());
-            m.put("reviewCount", rep.getReviewCount());
-            m.put("goodsCount", goodsMapper.selectCount(new LambdaQueryWrapper<Goods>()
-                    .eq(Goods::getSellerId, u.getId()).eq(Goods::getStatus, 1)));
+            ReputationDTO rep = repMap.get(u.getId());
+            m.put("rating", rep != null ? rep.getAvgScore() : 0.0);
+            m.put("reviewCount", rep != null ? rep.getReviewCount() : 0L);
+            m.put("goodsCount", goodsCountMap.getOrDefault(u.getId(), 0L));
             result.add(m);
         }
-        return Result.ok(result);
+        return Result.ok(result, p.getTotal());
     }
 
     @Override
@@ -146,11 +213,25 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
-    public Result userGoods(Long id) {
-        List<Goods> goods = goodsMapper.selectList(new LambdaQueryWrapper<Goods>()
-                .eq(Goods::getSellerId, id)
-                .eq(Goods::getStatus, 1)
-                .orderByDesc(Goods::getCreateTime));
-        return Result.ok(goods);
+    public Result userGoods(Long id, int page, int size) {
+        page = Math.max(1, page);
+        size = Math.min(50, Math.max(1, size));
+        Page<Goods> p = goodsMapper.selectPage(new Page<>(page, size),
+                new LambdaQueryWrapper<Goods>()
+                        .eq(Goods::getSellerId, id)
+                        .eq(Goods::getStatus, 1)
+                        .orderByDesc(Goods::getCreateTime).orderByDesc(Goods::getId));
+        return Result.ok(p.getRecords(), p.getTotal());
+    }
+
+    /** 学号脱敏：保留前 3 位和后 3 位，中间打码 */
+    private String maskStudentNo(String studentNo) {
+        if (studentNo == null) {
+            return null;
+        }
+        if (studentNo.length() <= 6) {
+            return "***";
+        }
+        return studentNo.substring(0, 3) + "****" + studentNo.substring(studentNo.length() - 3);
     }
 }

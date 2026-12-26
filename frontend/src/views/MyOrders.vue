@@ -6,6 +6,9 @@ import { getMyOrders, updateOrderStatus, createReview } from '../api'
 const orders = ref([])
 const role = ref('buyer')
 const busy = ref(false)
+const page = ref(1)
+const size = ref(20)
+const total = ref(0)
 let requestId = 0
 const statusMap = { 1: '已拍', 2: '面交中', 3: '已完成', 4: '已取消' }
 const statusType = { 1: 'warning', 2: 'primary', 3: 'success', 4: 'info' }
@@ -17,8 +20,11 @@ async function load() {
   const current = ++requestId
   busy.value = true
   try {
-    const res = await getMyOrders(role.value === 'seller')
-    if (current === requestId) orders.value = res.data || []
+    const res = await getMyOrders(role.value === 'seller', page.value, size.value)
+    if (current === requestId) {
+      orders.value = res.data || []
+      total.value = res.total || 0
+    }
   } finally {
     if (current === requestId) busy.value = false
   }
@@ -26,6 +32,7 @@ async function load() {
 
 function switchRole() {
   orders.value = []
+  page.value = 1
   load()
 }
 
@@ -91,6 +98,14 @@ onMounted(load)
       </el-table-column>
     </el-table>
 
+    <el-pagination
+      v-model:current-page="page"
+      :page-size="size"
+      :total="total"
+      layout="prev, pager, next, total"
+      style="margin-top: 16px; justify-content: flex-end"
+      @current-change="load"
+    />
 
     <el-dialog v-model="reviewDialog" title="评价订单" width="420px">
       <el-form label-width="60px">

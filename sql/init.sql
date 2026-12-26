@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS tb_user (
     avatar      VARCHAR(255) DEFAULT NULL            COMMENT '头像',
     school      VARCHAR(100) DEFAULT NULL            COMMENT '学院',
     credit      INT          DEFAULT 0               COMMENT '积分',
+    reward      INT          DEFAULT 0               COMMENT '奖励金（签到获取，购买可抵扣，单位：元）',
     create_time DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     deleted     TINYINT      DEFAULT 0               COMMENT '逻辑删除 0否1是',
@@ -45,7 +46,9 @@ CREATE TABLE IF NOT EXISTS tb_goods (
     deleted       TINYINT       DEFAULT 0                COMMENT '逻辑删除',
     PRIMARY KEY (id),
     KEY idx_seller (seller_id),
-    KEY idx_category (category)
+    KEY idx_category (category),
+    KEY idx_status_time (status, create_time),
+    KEY idx_seller_status_time (seller_id, status, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品表';
 
 -- 订单表
@@ -56,12 +59,15 @@ CREATE TABLE IF NOT EXISTS tb_order (
     buyer_id    BIGINT        NOT NULL                 COMMENT '买家id',
     seller_id   BIGINT        NOT NULL                 COMMENT '卖家id',
     price       DECIMAL(10,2) NOT NULL                 COMMENT '成交价',
+    reward_discount INT       DEFAULT 0                COMMENT '本单抵扣的奖励金（取消订单时原数退回）',
     status      TINYINT       DEFAULT 1                COMMENT '状态 1已拍 2面交中 3已完成 4已取消',
     create_time DATETIME      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
     KEY idx_buyer (buyer_id),
-    KEY idx_seller (seller_id)
+    KEY idx_seller (seller_id),
+    KEY idx_buyer_time (buyer_id, create_time),
+    KEY idx_seller_time (seller_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
 
 -- 关注表
@@ -84,7 +90,8 @@ CREATE TABLE IF NOT EXISTS tb_review (
     content        VARCHAR(500) DEFAULT NULL            COMMENT '评价内容',
     create_time    DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_order_reviewer (order_id, reviewer_id)
+    UNIQUE KEY uk_order_reviewer (order_id, reviewer_id),
+    KEY idx_target_time (target_user_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评价表';
 
 -- 评论表（商品留言，支持回复）
@@ -120,8 +127,19 @@ CREATE TABLE IF NOT EXISTS tb_message (
     is_read      TINYINT      DEFAULT 0               COMMENT '是否已读 0否1是',
     create_time  DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (id),
-    KEY idx_to_user (to_user_id, is_read)
+    KEY idx_to_user (to_user_id, is_read),
+    KEY idx_to_user_time (to_user_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内消息表';
+
+-- 签到表
+CREATE TABLE IF NOT EXISTS tb_sign (
+    id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    user_id     BIGINT       NOT NULL                 COMMENT '签到用户id',
+    sign_date   DATE         NOT NULL                 COMMENT '签到日期',
+    create_time DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '签到时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_date (user_id, sign_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='签到表';
 
 -- ============================================================
 -- 初始化测试数据（可选，便于开发调试）

@@ -17,7 +17,7 @@ async function handleSendCode() {
     return
   }
   const res = await sendCode(form.value.studentNo)
-  if (import.meta.env.MODE === 'demo') {
+  if (import.meta.env.VITE_ROUTER_MODE === 'hash') {
     form.value.code = res.data
     ElMessage.success('本机演示验证码已填入，请点击登录')
   } else {

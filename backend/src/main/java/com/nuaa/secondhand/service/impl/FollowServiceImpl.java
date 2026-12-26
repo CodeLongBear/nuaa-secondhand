@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -25,8 +26,6 @@ import java.util.Set;
 @Slf4j
 @Service
 public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> implements FollowService {
-
-    private static final String FANS_KEY = "fans:";
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
@@ -40,8 +39,6 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
     @Override
     public Result follow(Long followUserId, Boolean isFollow) {
         Long userId = UserHolder.getUserId();
-        String followKey = RedisConstants.FOLLOW_KEY + userId;
-        String fansKey = FANS_KEY + followUserId;
         if (Boolean.TRUE.equals(isFollow)) {
             // 落库（幂等：已存在则跳过，避免唯一键冲突）
             long exist = this.count(new LambdaQueryWrapper<Follow>()
@@ -54,15 +51,11 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
                 follow.setCreateTime(LocalDateTime.now());
                 save(follow);
             }
-            stringRedisTemplate.opsForSet().add(followKey, followUserId.toString());
-            stringRedisTemplate.opsForSet().add(fansKey, userId.toString());
             messageService.notify(userId, followUserId, 3, "有用户关注了你", null);
         } else {
             remove(new LambdaQueryWrapper<Follow>()
                     .eq(Follow::getUserId, userId)
                     .eq(Follow::getFollowUserId, followUserId));
-            stringRedisTemplate.opsForSet().remove(followKey, followUserId.toString());
-            stringRedisTemplate.opsForSet().remove(fansKey, userId.toString());
         }
         return Result.ok();
     }
@@ -70,16 +63,23 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
     @Override
     public Result isFollow(Long followUserId) {
         Long userId = UserHolder.getUserId();
-        Boolean isFollow = stringRedisTemplate.opsForSet().isMember(
-                RedisConstants.FOLLOW_KEY + userId, followUserId.toString());
-        return Result.ok(isFollow);
+        long exist = this.count(new LambdaQueryWrapper<Follow>()
+                .eq(Follow::getUserId, userId)
+                .eq(Follow::getFollowUserId, followUserId));
+        return Result.ok(exist > 0);
     }
 
     @Override
     public Result commonFollow(Long otherId) {
         Long userId = UserHolder.getUserId();
-        Set<String> common = stringRedisTemplate.opsForSet().intersect(
-                RedisConstants.FOLLOW_KEY + userId, RedisConstants.FOLLOW_KEY + otherId);
+        List<Long> mine = this.list(new LambdaQueryWrapper<Follow>()
+                .eq(Follow::getUserId, userId))
+                .stream().map(Follow::getFollowUserId).toList();
+        List<Long> others = this.list(new LambdaQueryWrapper<Follow>()
+                .eq(Follow::getUserId, otherId))
+                .stream().map(Follow::getFollowUserId).toList();
+        Set<Long> common = new HashSet<>(mine);
+        common.retainAll(others);
         return Result.ok(common);
     }
 
@@ -103,11 +103,9 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
     @Override
     public Result myFollows() {
         Long userId = UserHolder.getUserId();
-        Set<String> follows = stringRedisTemplate.opsForSet().members(RedisConstants.FOLLOW_KEY + userId);
-        if (follows == null || follows.isEmpty()) {
-            return Result.ok(List.of());
-        }
-        List<Long> ids = follows.stream().map(Long::valueOf).toList();
+        List<Long> ids = this.list(new LambdaQueryWrapper<Follow>()
+                .eq(Follow::getUserId, userId))
+                .stream().map(Follow::getFollowUserId).toList();
         return Result.ok(ids);
     }
 }

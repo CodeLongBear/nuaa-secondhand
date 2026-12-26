@@ -27,8 +27,10 @@ public class ReviewController {
 
     /** 某用户收到的评价 */
     @GetMapping("/user/{userId}")
-    public Result listByUser(@PathVariable Long userId) {
-        return reviewService.listByUser(userId);
+    public Result listByUser(@PathVariable Long userId,
+                             @RequestParam(defaultValue = "1") int page,
+                             @RequestParam(defaultValue = "20") int size) {
+        return reviewService.listByUser(userId, page, size);
     }
 
     /** 某订单的评价 */

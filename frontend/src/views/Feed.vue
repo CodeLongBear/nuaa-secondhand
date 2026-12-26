@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onActivated } from 'vue'
 import { getFeed, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
 
@@ -10,7 +10,7 @@ async function load() {
   feeds.value = res.data
 }
 
-onMounted(load)
+onActivated(load)
 </script>
 
 <template>

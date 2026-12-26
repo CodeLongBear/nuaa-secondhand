@@ -1,18 +1,27 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { sign, getSignCount } from '../api'
+import { sign, getSignCount, getMe } from '../api'
 
 const count = ref(0)
+const reward = ref(0)
 
 async function load() {
   const res = await getSignCount()
   count.value = res.data
+  try {
+    const me = await getMe()
+    reward.value = me.data?.reward || 0
+  } catch (e) {}
 }
 
 async function handleSign() {
-  await sign()
-  ElMessage.success('签到成功')
+  const res = await sign()
+  if (res.data === 1) {
+    ElMessage.success('签到成功')
+  } else {
+    ElMessage.info('今日已签')
+  }
   load()
 }
 
@@ -24,6 +33,11 @@ onMounted(load)
     <h1 style="margin-bottom: 28px">每日签到</h1>
     <p class="count num">{{ count }} <span class="unit">天</span></p>
     <p class="hint">已连续签到</p>
+    <div class="reward-box">
+      <span class="reward-label">当前奖励金</span>
+      <span class="reward-value num">￥{{ reward }}</span>
+      <span class="reward-hint">购买商品时可抵扣</span>
+    </div>
     <el-button type="primary" size="large" @click="handleSign">立即签到</el-button>
   </div>
 </template>
@@ -48,5 +62,28 @@ onMounted(load)
 .hint {
   color: var(--muted);
   margin-bottom: 24px;
+}
+.reward-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  padding: 14px;
+  background: var(--brand-soft);
+  border-radius: var(--radius-card);
+}
+.reward-label {
+  color: var(--muted);
+  font-size: 14px;
+}
+.reward-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.reward-hint {
+  color: var(--faint);
+  font-size: 12px;
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onActivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { getNearby, resolveImage } from '../api'
 import { coverClass } from '../utils/cover'
@@ -9,17 +9,28 @@ const goodsList = ref([])
 const longitude = ref(118.79)
 const latitude = ref(31.9388)
 const radius = ref(10)
+const page = ref(1)
+const size = ref(20)
+const total = ref(0)
 
 async function load() {
   const res = await getNearby({
     longitude: longitude.value,
     latitude: latitude.value,
-    radius: radius.value
+    radius: radius.value,
+    page: page.value,
+    size: size.value
   })
-  goodsList.value = res.data
+  goodsList.value = res.data || []
+  total.value = res.total || 0
 }
 
-onMounted(load)
+function search() {
+  page.value = 1
+  load()
+}
+
+onActivated(load)
 </script>
 
 <template>
@@ -33,7 +44,7 @@ onMounted(load)
       <span>半径</span>
       <el-input-number v-model="radius" :min="1" :max="50" />
       <span>公里</span>
-      <el-button type="primary" @click="load">查询</el-button>
+      <el-button type="primary" @click="search">查询</el-button>
     </div>
     <el-row :gutter="16">
       <el-col v-for="g in goodsList" :key="g.id" :span="6" style="margin-bottom: 16px">
@@ -49,6 +60,14 @@ onMounted(load)
         </el-card>
       </el-col>
     </el-row>
+    <el-pagination
+      v-model:current-page="page"
+      :page-size="size"
+      :total="total"
+      layout="prev, pager, next, total"
+      style="margin-top: 16px; justify-content: flex-end"
+      @current-change="load"
+    />
     <el-empty v-if="!goodsList.length" description="附近暂无商品" />
   </div>
 </template>

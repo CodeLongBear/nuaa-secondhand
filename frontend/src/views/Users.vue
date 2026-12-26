@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onActivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getUserList, getMyFollows, follow } from '../api'
@@ -7,10 +7,14 @@ import { getUserList, getMyFollows, follow } from '../api'
 const router = useRouter()
 const users = ref([])
 const followedIds = ref([])
+const page = ref(1)
+const size = ref(20)
+const total = ref(0)
 
 async function load() {
-  const [u, f] = await Promise.all([getUserList(), getMyFollows()])
+  const [u, f] = await Promise.all([getUserList(page.value, size.value), getMyFollows()])
   users.value = u.data || []
+  total.value = u.total || 0
   followedIds.value = f.data || []
 }
 
@@ -29,7 +33,7 @@ function goHome(id) {
   router.push(`/user/${id}`)
 }
 
-onMounted(load)
+onActivated(load)
 </script>
 
 <template>
@@ -56,6 +60,14 @@ onMounted(load)
         </el-card>
       </el-col>
     </el-row>
+    <el-pagination
+      v-model:current-page="page"
+      :page-size="size"
+      :total="total"
+      layout="prev, pager, next, total"
+      style="margin-top: 16px; justify-content: flex-end"
+      @current-change="load"
+    />
     <el-empty v-if="!users.length" description="暂无用户" />
   </div>
 </template>

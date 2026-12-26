@@ -33,6 +33,9 @@ public class User {
     /** 积分 */
     private Integer credit;
 
+    /** 奖励金（签到获取，购买可抵扣，单位：元） */
+    private Integer reward;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

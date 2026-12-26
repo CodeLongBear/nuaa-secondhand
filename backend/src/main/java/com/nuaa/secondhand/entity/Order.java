@@ -33,6 +33,9 @@ public class Order {
 
     private BigDecimal price;
 
+    /** 本单抵扣的奖励金（取消订单时原数退回） */
+    private Integer rewardDiscount;
+
     /** 状态：1 已拍 2 面交中 3 已完成 4 已取消 */
     private Integer status;
 

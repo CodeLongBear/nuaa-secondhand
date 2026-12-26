@@ -4,6 +4,7 @@ const routes = [
   { path: '/', redirect: '/home' },
   { path: '/login', component: () => import('../views/Login.vue') },
   { path: '/home', component: () => import('../views/Home.vue') },
+  { path: '/mine', component: () => import('../views/Mine.vue') },
   { path: '/goods/:id', component: () => import('../views/GoodsDetail.vue') },
   { path: '/publish', component: () => import('../views/Publish.vue') },
   { path: '/seckill', component: () => import('../views/Seckill.vue') },
@@ -19,7 +20,7 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: import.meta.env.MODE === 'demo' ? createWebHashHistory() : createWebHistory(),
+  history: import.meta.env.VITE_ROUTER_MODE === 'hash' ? createWebHashHistory() : createWebHistory(),
   routes
 })
 

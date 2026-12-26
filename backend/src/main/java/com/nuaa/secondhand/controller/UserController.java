@@ -5,6 +5,7 @@ import com.nuaa.secondhand.dto.LoginFormDTO;
 import com.nuaa.secondhand.dto.Result;
 import com.nuaa.secondhand.service.UserService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.validation.annotation.Validated;
@@ -43,10 +44,17 @@ public class UserController {
         return userService.me();
     }
 
+    /** 退出登录：删除服务端会话 token */
+    @PostMapping("/logout")
+    public Result logout(HttpServletRequest request) {
+        return userService.logout(request.getHeader("authorization"));
+    }
+
     /** 用户列表 */
     @GetMapping("/list")
-    public Result list() {
-        return userService.listUsers();
+    public Result list(@RequestParam(defaultValue = "1") int page,
+                       @RequestParam(defaultValue = "20") int size) {
+        return userService.listUsers(page, size);
     }
 
     /** 用户详情 */
@@ -57,7 +65,9 @@ public class UserController {
 
     /** 用户发布的在售商品 */
     @GetMapping("/goods/{id}")
-    public Result goods(@PathVariable Long id) {
-        return userService.userGoods(id);
+    public Result goods(@PathVariable Long id,
+                        @RequestParam(defaultValue = "1") int page,
+                        @RequestParam(defaultValue = "20") int size) {
+        return userService.userGoods(id, page, size);
     }
 }

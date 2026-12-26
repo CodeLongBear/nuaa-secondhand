@@ -1,6 +1,8 @@
 package com.nuaa.secondhand.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.nuaa.secondhand.dto.GoodsPublishDTO;
+import com.nuaa.secondhand.dto.GoodsUpdateDTO;
 import com.nuaa.secondhand.dto.Result;
 import com.nuaa.secondhand.entity.Goods;
 
@@ -16,19 +18,28 @@ public interface GoodsService extends IService<Goods> {
                     BigDecimal priceMin, BigDecimal priceMax, String condition);
 
     /** 发布商品 */
-    Result publish(Goods goods);
+    Result publish(GoodsPublishDTO dto);
 
     /** 更新商品（删缓存） */
-    Result updateGoods(Goods goods);
+    Result updateGoods(GoodsUpdateDTO dto);
 
     /** 下架/删除（删缓存） */
     Result deleteGoods(Long id);
 
+    /** 下架商品（在售 → 下架，保留商品信息，可重新上架） */
+    Result offlineGoods(Long id);
+
+    /** 我的商品（当前登录用户发布的所有商品，含在售/已售/下架） */
+    Result myGoods();
+
     /** 热门抢购商品列表 */
     Result hotList();
 
-    /** 附近的商品（GeoHash） */
-    Result nearby(Double longitude, Double latitude, Double radius);
+    /** 附近的商品（GeoHash），分页 */
+    Result nearby(Double longitude, Double latitude, Double radius, int page, int size);
+
+    /** 对账：以 MySQL 为依据重建附近商品 GEO 索引（幂等） */
+    Result reconcileGeo();
 
     /** 商品 UV 浏览量（HyperLogLog） */
     Result uvCount(Long id);

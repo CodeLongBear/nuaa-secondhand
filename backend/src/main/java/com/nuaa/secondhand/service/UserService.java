@@ -16,12 +16,15 @@ public interface UserService extends IService<User> {
     /** 获取当前登录用户 */
     Result me();
 
-    /** 用户列表（含信誉分、在售商品数） */
-    Result listUsers();
+    /** 退出登录：删除服务端会话 token */
+    Result logout(String token);
+
+    /** 用户列表（含信誉分、在售商品数），分页 */
+    Result listUsers(int page, int size);
 
     /** 用户详情 */
     Result userDetail(Long id);
 
-    /** 用户发布的在售商品 */
-    Result userGoods(Long id);
+    /** 用户发布的在售商品，分页 */
+    Result userGoods(Long id, int page, int size);
 }

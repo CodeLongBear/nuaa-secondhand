@@ -1,6 +1,7 @@
 package com.nuaa.secondhand;
 
 import com.nuaa.secondhand.dto.Result;
+import com.nuaa.secondhand.exception.BusinessException;
 import com.nuaa.secondhand.service.MessageService;
 import com.nuaa.secondhand.service.OrderService;
 import com.nuaa.secondhand.utils.UserHolder;
@@ -67,6 +68,8 @@ class OrderFlowTest {
                     try {
                         start.await(10, TimeUnit.SECONDS);
                         return action.apply(id).getSuccess();
+                    } catch (Exception e) {
+                        return false;
                     } finally {
                         UserHolder.removeUser();
                     }
@@ -109,10 +112,10 @@ class OrderFlowTest {
     @Test
     void hotRulesAndReorder() throws Exception {
         login(99);
-        assertFalse(service.seckill(2L).getSuccess());
+        assertThrows(BusinessException.class, () -> service.seckill(2L));
         login(1);
-        assertFalse(service.createOrder(2L).getSuccess());
-        assertFalse(service.seckill(1L).getSuccess());
+        assertThrows(BusinessException.class, () -> service.createOrder(2L));
+        assertThrows(BusinessException.class, () -> service.seckill(1L));
         assertEquals(1, race(i -> { login(1); return service.seckill(2L); }));
         assertTrue(service.updateStatus(1L, 4).getSuccess());
         assertTrue(service.seckill(2L).getSuccess());
@@ -122,15 +125,15 @@ class OrderFlowTest {
     @Test
     void buyerAndSellerCompleteTrade() {
         Long id = (Long) service.createOrder(1L).getData();
-        assertFalse(service.updateStatus(id, 2).getSuccess());
-        assertEquals(1, ((List<?>) service.myOrders(false).getData()).size());
+        assertThrows(BusinessException.class, () -> service.updateStatus(id, 2));
+        assertEquals(1, ((List<?>) service.myOrders(false, 1, 20).getData()).size());
         login(99);
-        assertEquals(1, ((List<?>) service.myOrders(true).getData()).size());
+        assertEquals(1, ((List<?>) service.myOrders(true, 1, 20).getData()).size());
         assertTrue(service.updateStatus(id, 2).getSuccess());
-        assertFalse(service.updateStatus(id, 3).getSuccess());
+        assertThrows(BusinessException.class, () -> service.updateStatus(id, 3));
         login(1);
         assertTrue(service.updateStatus(id, 3).getSuccess());
-        assertFalse(service.updateStatus(id, 4).getSuccess());
+        assertThrows(BusinessException.class, () -> service.updateStatus(id, 4));
     }
 
     @Test

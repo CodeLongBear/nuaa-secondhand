@@ -1,6 +1,6 @@
 import request from './request'
 
-export const BASE_URL = import.meta.env.MODE === 'demo' ? window.location.origin : 'http://localhost:8081'
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL || window.location.origin
 
 // 图片 URL 前缀（后端返回 /uploads/xxx 相对路径）
 export const resolveImage = (url) => {
@@ -13,9 +13,10 @@ export const resolveImage = (url) => {
 export const sendCode = (studentNo) => request.post('/user/code', null, { params: { studentNo } })
 export const login = (data) => request.post('/user/login', data)
 export const getMe = () => request.get('/user/me')
-export const getUserList = () => request.get('/user/list')
+export const logout = () => request.post('/user/logout')
+export const getUserList = (page = 1, size = 20) => request.get('/user/list', { params: { page, size } })
 export const getUserDetail = (id) => request.get(`/user/detail/${id}`)
-export const getUserGoods = (id) => request.get(`/user/goods/${id}`)
+export const getUserGoods = (id, page = 1, size = 20) => request.get(`/user/goods/${id}`, { params: { page, size } })
 
 // ============ 商品 ============
 export const getGoodsDetail = (id) => request.get(`/goods/detail/${id}`)
@@ -23,6 +24,8 @@ export const getGoodsList = (params) => request.get('/goods/list', { params })
 export const publishGoods = (data) => request.post('/goods/publish', data)
 export const updateGoods = (data) => request.put('/goods', data)
 export const deleteGoods = (id) => request.delete(`/goods/${id}`)
+export const offlineGoods = (id) => request.put(`/goods/offline/${id}`)
+export const getMyGoods = () => request.get('/goods/my')
 export const getHotGoods = () => request.get('/goods/hot')
 export const getNearby = (params) => request.get('/goods/nearby', { params })
 export const getGoodsUv = (id) => request.get(`/goods/uv/${id}`)
@@ -32,7 +35,7 @@ export const getSearchHot = () => request.get('/goods/search/hot')
 // ============ 订单 ============
 export const createOrder = (goodsId) => request.post(`/order/${goodsId}`)
 export const seckill = (goodsId) => request.post(`/order/seckill/${goodsId}`)
-export const getMyOrders = (selling = false) => request.get('/order/my', { params: { selling } })
+export const getMyOrders = (selling = false, page = 1, size = 20) => request.get('/order/my', { params: { selling, page, size } })
 export const updateOrderStatus = (orderId, status) => request.put(`/order/${orderId}/${status}`)
 
 // ============ 关注 / Feed ============
@@ -58,10 +61,10 @@ export const getMyFavorites = () => request.get('/favorite/my')
 
 // ============ 评价 ============
 export const createReview = (data) => request.post('/review', null, { params: data })
-export const getUserReviews = (userId) => request.get(`/review/user/${userId}`)
+export const getUserReviews = (userId, page = 1, size = 20) => request.get(`/review/user/${userId}`, { params: { page, size } })
 
 // ============ 消息 ============
-export const getMessages = (onlyUnread = 0) => request.get('/message/list', { params: { onlyUnread } })
+export const getMessages = (onlyUnread = 0, page = 1, size = 20) => request.get('/message/list', { params: { onlyUnread, page, size } })
 export const getUnreadCount = () => request.get('/message/unreadCount')
 export const readMessage = (id) => request.put(`/message/read/${id}`)
 

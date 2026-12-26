@@ -1,9 +1,11 @@
 package com.nuaa.secondhand.controller;
 
+import com.nuaa.secondhand.dto.GoodsPublishDTO;
+import com.nuaa.secondhand.dto.GoodsUpdateDTO;
 import com.nuaa.secondhand.dto.Result;
-import com.nuaa.secondhand.entity.Goods;
 import com.nuaa.secondhand.service.GoodsService;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,20 +46,32 @@ public class GoodsController {
 
     /** 发布商品 */
     @PostMapping("/publish")
-    public Result publish(@RequestBody Goods goods) {
-        return goodsService.publish(goods);
+    public Result publish(@Valid @RequestBody GoodsPublishDTO dto) {
+        return goodsService.publish(dto);
     }
 
     /** 更新商品 */
     @PutMapping
-    public Result update(@RequestBody Goods goods) {
-        return goodsService.updateGoods(goods);
+    public Result update(@Valid @RequestBody GoodsUpdateDTO dto) {
+        return goodsService.updateGoods(dto);
     }
 
     /** 下架/删除 */
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Long id) {
         return goodsService.deleteGoods(id);
+    }
+
+    /** 取消发布（下架，保留商品信息） */
+    @PutMapping("/offline/{id}")
+    public Result offline(@PathVariable Long id) {
+        return goodsService.offlineGoods(id);
+    }
+
+    /** 我的商品（当前用户发布的所有商品） */
+    @GetMapping("/my")
+    public Result my() {
+        return goodsService.myGoods();
     }
 
     /** 热门抢购 */
@@ -70,8 +84,16 @@ public class GoodsController {
     @GetMapping("/nearby")
     public Result nearby(@RequestParam Double longitude,
                          @RequestParam Double latitude,
-                         @RequestParam(defaultValue = "5") Double radius) {
-        return goodsService.nearby(longitude, latitude, radius);
+                         @RequestParam(defaultValue = "5") Double radius,
+                         @RequestParam(defaultValue = "1") int page,
+                         @RequestParam(defaultValue = "20") int size) {
+        return goodsService.nearby(longitude, latitude, radius, page, size);
+    }
+
+    /** 对账：重建附近商品 GEO 索引（幂等） */
+    @PostMapping("/reconcile")
+    public Result reconcile() {
+        return goodsService.reconcileGeo();
     }
 
     /** 商品 UV 浏览量 */

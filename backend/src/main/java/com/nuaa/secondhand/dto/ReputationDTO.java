@@ -6,6 +6,9 @@ import lombok.Data;
 @Data
 public class ReputationDTO {
 
+    /** 目标用户 id（批量聚合查询时回填） */
+    private Long userId;
+
     /** 平均评分（1-5） */
     private Double avgScore;
 
