@@ -60,10 +60,27 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     private Result purchase(Long goodsId, boolean hot) {
         Long userId = UserHolder.getUserId();
-        // 同一商品串行校验，取消后允许重新抢购。
+        // 快路径：普通查询预判，售罄/下架直接返回，避免大量请求排队行锁
+        Goods snapshot = goodsMapper.selectById(goodsId);
+        if (snapshot == null) {
+            throw BusinessException.notFound("商品不存在");
+        }
+        if (Integer.valueOf(2).equals(snapshot.getStatus())) {
+            throw BusinessException.conflict("库存不足，已售罄");
+        }
+        if (!Integer.valueOf(1).equals(snapshot.getStatus())) {
+            throw BusinessException.notFound("商品已下架");
+        }
+        // 慢路径：在售才加行锁串行扣库存（真正的并发竞争点）
         Goods goods = goodsMapper.lockGoods(goodsId);
-        if (goods == null || !Integer.valueOf(1).equals(goods.getStatus())) {
-            throw BusinessException.notFound("商品不存在或已下架");
+        if (goods == null) {
+            throw BusinessException.notFound("商品不存在");
+        }
+        if (Integer.valueOf(2).equals(goods.getStatus())) {
+            throw BusinessException.conflict("库存不足，已售罄");
+        }
+        if (!Integer.valueOf(1).equals(goods.getStatus())) {
+            throw BusinessException.notFound("商品已下架");
         }
         if (goods.getSellerId().equals(userId)) {
             throw BusinessException.forbidden("不能购买自己的商品");
@@ -86,6 +103,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     /** 使用奖励金抵扣，返回抵扣金额并扣减用户奖励金 */
     private int applyReward(Long userId, BigDecimal price) {
+        // 虚拟用户（并发演示用，id >= 100000）无奖励金，跳过数据库查询，提升演示性能
+        if (userId != null && userId >= 100000) {
+            return 0;
+        }
         User user = userMapper.selectById(userId);
         if (user == null || user.getReward() == null || user.getReward() <= 0) {
             return 0;

@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS tb_user (
     school      VARCHAR(100) DEFAULT NULL            COMMENT '学院',
     credit      INT          DEFAULT 0               COMMENT '积分',
     reward      INT          DEFAULT 0               COMMENT '奖励金（签到获取，购买可抵扣，单位：元）',
+    role        INT          DEFAULT 0               COMMENT '角色：0 普通用户 1 管理员',
     create_time DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     deleted     TINYINT      DEFAULT 0               COMMENT '逻辑删除 0否1是',

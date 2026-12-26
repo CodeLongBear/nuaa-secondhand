@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useUserStore } from './store/user'
 import { useRouter, useRoute } from 'vue-router'
 import { getUnreadCount } from './api'
@@ -7,20 +7,26 @@ const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 
-const nav = [
-  { path: '/home', label: '首页' },
-  { path: '/seckill', label: '限时抢购' },
-  { path: '/mine', label: '我的' },
-  { path: '/nearby', label: '附近好物' },
-  { path: '/feed', label: '关注动态' },
-  { path: '/users', label: '用户' },
-  { path: '/sign', label: '每日签到' },
-  { path: '/agent', label: 'AI 助手' },
-  { path: '/orders', label: '我的订单' },
-  { path: '/favorites', label: '我的收藏' },
-  { path: '/messages', label: '消息' },
-  { path: '/publish', label: '发布商品' }
-]
+const nav = computed(() => {
+  const items = [
+    { path: '/home', label: '首页' },
+    { path: '/seckill', label: '限时抢购' },
+    { path: '/mine', label: '我的' },
+    { path: '/nearby', label: '附近好物' },
+    { path: '/feed', label: '关注动态' },
+    { path: '/users', label: '用户' },
+    { path: '/sign', label: '每日签到' },
+    { path: '/agent', label: 'AI 助手' },
+    { path: '/orders', label: '我的订单' },
+    { path: '/favorites', label: '我的收藏' },
+    { path: '/messages', label: '消息' },
+    { path: '/publish', label: '发布商品' }
+  ]
+  if (userStore.userInfo?.role === 1) {
+    items.push({ path: '/demo', label: '并发演示' })
+  }
+  return items
+})
 
 const unreadCount = ref(0)
 let timer = null

@@ -79,3 +79,12 @@ export const uploadImage = (file) => {
 export const recommend = () => request.get('/agent/recommend')
 export const consult = (goodsId, question) =>
   request.post(`/agent/consult/${goodsId}`, null, { params: { question } })
+
+// ============ 管理员并发演示 ============
+export const concurrentDemo = (goodsId, count) =>
+  request.post('/demo/concurrent', null, { params: { goodsId, count } })
+export const restoreStock = (goodsId, stock) =>
+  request.post('/demo/restore', null, { params: { goodsId, stock } })
+export const getDemoRecords = () => request.get('/demo/records')
+export const deleteDemoRecord = (id) => request.delete(`/demo/record/${id}`)
+export const getDemoOrders = (goodsId) => request.get(`/demo/orders/${goodsId}`)

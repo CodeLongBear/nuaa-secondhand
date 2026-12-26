@@ -36,6 +36,9 @@ public class User {
     /** 奖励金（签到获取，购买可抵扣，单位：元） */
     private Integer reward;
 
+    /** 角色：0 普通用户 1 管理员 */
+    private Integer role;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

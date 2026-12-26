@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
-import { sendCode, login } from '../api'
+import { sendCode, login, getMe } from '../api'
 import { useUserStore } from '../store/user'
 
 const router = useRouter()
@@ -37,6 +37,11 @@ async function handleLogin() {
   }
   const res = await login(form.value)
   userStore.setToken(res.data)
+  // 拉取用户信息（含 role），用于前端判断管理员身份
+  try {
+    const me = await getMe()
+    userStore.setUserInfo(me.data)
+  } catch (e) {}
   ElMessage.success('登录成功')
   router.push('/home')
 }

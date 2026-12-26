@@ -34,12 +34,18 @@ class OrderFlowTest {
     void setup() {
         db.execute("DROP TABLE IF EXISTS tb_order");
         db.execute("DROP TABLE IF EXISTS tb_goods");
+        db.execute("DROP TABLE IF EXISTS tb_user");
         db.execute("CREATE TABLE tb_goods(id BIGINT PRIMARY KEY, seller_id BIGINT, price DECIMAL, " +
                 "status INT, stock INT, is_hot INT, deleted INT)");
         db.execute("CREATE TABLE tb_order(id BIGINT AUTO_INCREMENT PRIMARY KEY, order_no VARCHAR(40), " +
-                "goods_id BIGINT, buyer_id BIGINT, seller_id BIGINT, price DECIMAL, status INT, " +
+                "goods_id BIGINT, buyer_id BIGINT, seller_id BIGINT, price DECIMAL, reward_discount INT, status INT, " +
                 "create_time TIMESTAMP, update_time TIMESTAMP)");
+        db.execute("CREATE TABLE tb_user(id BIGINT PRIMARY KEY, student_no VARCHAR(20), nickname VARCHAR(50), " +
+                "password VARCHAR(100), phone VARCHAR(20), avatar VARCHAR(255), school VARCHAR(100), " +
+                "credit INT, reward INT, create_time TIMESTAMP, update_time TIMESTAMP, deleted INT)");
         db.update("INSERT INTO tb_goods VALUES(1, 99, 10, 1, 1, 0, 0), (2, 99, 15, 1, 5, 1, 0)");
+        db.update("INSERT INTO tb_user VALUES(1, 'u1', 'user1', null, null, null, null, 0, 0, null, null, 0), " +
+                "(99, 'u99', 'seller', null, null, null, null, 0, 0, null, null, 0)");
         db.execute("ALTER TABLE tb_goods ADD title VARCHAR(50) DEFAULT 'Book'");
         login(1);
     }

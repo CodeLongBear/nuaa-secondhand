@@ -108,7 +108,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user == null) {
             user = new User();
             user.setStudentNo(studentNo);
-            user.setNickname("同学" + studentNo.substring(Math.max(0, studentNo.length() - 4)));
+            if ("admin".equals(studentNo)) {
+                user.setNickname("管理员");
+                user.setRole(1);
+            } else {
+                user.setNickname("同学" + studentNo.substring(Math.max(0, studentNo.length() - 4)));
+            }
             user.setCredit(0);
             save(user);
         }
@@ -120,6 +125,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         userMap.put("id", user.getId().toString());
         userMap.put("nickname", user.getNickname());
         userMap.put("studentNo", user.getStudentNo());
+        userMap.put("role", String.valueOf(user.getRole() == null ? 0 : user.getRole()));
         stringRedisTemplate.opsForHash().putAll(key, userMap);
         stringRedisTemplate.expire(key, RedisConstants.LOGIN_USER_TTL, TimeUnit.MINUTES);
 
@@ -143,6 +149,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         m.put("school", u.getSchool());
         m.put("credit", u.getCredit());
         m.put("reward", u.getReward() == null ? 0 : u.getReward());
+        m.put("role", u.getRole() == null ? 0 : u.getRole());
         return Result.ok(m);
     }
 
